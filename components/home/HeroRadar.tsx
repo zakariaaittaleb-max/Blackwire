@@ -33,7 +33,7 @@ export default function HeroRadar() {
             <span style={{ color: C.gold }}>Passez au plan d&apos;action.</span>
           </h1>
           <p className="mt-6 text-[17px] sm:text-[18px] leading-relaxed max-w-xl" style={{ color: C.onNightMuted }}>
-            Le Radar Digital évalue votre organisation sur 4 axes — digitalisation, données, automatisation et IA, compétences de l&apos;équipe — et cartographie votre situation en chiffres. Un consultant vous rappelle sous 48&nbsp;h pour la transformer en plan concret, en visio ou en présentiel.
+            Le Radar Digital évalue votre organisation sur 4 axes — digitalisation, données, automatisation et IA, compétences de l&apos;équipe — et cartographie votre situation en chiffres. Un consultant vous rappelle sous 48&nbsp;h pour la transformer en plan concret, en visio ou en présentiel partout au Maroc.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <RadarCta size="lg" />

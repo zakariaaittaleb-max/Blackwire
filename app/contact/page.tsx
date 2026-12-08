@@ -4,13 +4,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import SiteHeader from '@/components/home/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
+import { company, whatsappUrl } from '@/config/company';
 
 const SUBJECT_OPTIONS = [
   "Audit digital",
   "Automatisation & intégration IA",
   "Formation à l'intelligence hybride",
   "ERP, outils de gestion & infrastructure",
-  "Financement MOWAKABA",
+  "Financement de formations (GIAC, CSF)",
   "Autre (Préciser)"
 ];
 
@@ -106,8 +107,30 @@ export default function ContactPage() {
             </h1>
             
             <p className="text-[#A1A1AA] text-sm sm:text-base max-w-sm font-medium tracking-wide relative z-10 leading-relaxed mx-auto lg:mx-0">
-              Discutons de votre projet, de vos enjeux techniques et des solutions que nous pouvons concevoir pour vous.
+              Une question, un projet, une formation à financer ? Écrivez-nous, appelez-nous, ou commencez par le Radar Digital pour arriver au rendez-vous avec un état des lieux.
             </p>
+
+            <ul className="mt-10 space-y-3 text-[15px] relative z-10 w-full max-w-sm mx-auto lg:mx-0 text-left">
+              <li>
+                <a href={`tel:${company.phone.e164}`} className="flex items-center justify-between gap-4 rounded-xl px-4 py-3 border border-white/10 hover:border-[#EFBF04]/50 transition-colors">
+                  <span className="text-[#A1A1AA]">Téléphone</span>
+                  <span className="font-semibold tabular-nums">{company.phone.display}</span>
+                </a>
+              </li>
+              <li>
+                <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-4 rounded-xl px-4 py-3 border border-white/10 hover:border-[#25D366]/60 transition-colors">
+                  <span className="text-[#A1A1AA]">WhatsApp</span>
+                  <span className="font-semibold">Écrire sur WhatsApp →</span>
+                </a>
+              </li>
+              <li>
+                <a href={`mailto:${company.email}`} className="flex items-center justify-between gap-4 rounded-xl px-4 py-3 border border-white/10 hover:border-[#EFBF04]/50 transition-colors">
+                  <span className="text-[#A1A1AA]">E-mail</span>
+                  <span className="font-semibold">{company.email}</span>
+                </a>
+              </li>
+              <li className="px-4 pt-1 text-[13px] text-[#71717A]">Rendez-vous en visio, ou en présentiel {company.presence.summary}.</li>
+            </ul>
           </motion.div>
 
           {/* RIGHT COLUMN: FORM */}

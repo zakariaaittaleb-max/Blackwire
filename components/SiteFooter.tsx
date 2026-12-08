@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { scrollToSection } from "@/lib/scroll";
+import { company, whatsappUrl } from "@/config/company";
 
 // =========================================================================
 // 🏛️ SITE FOOTER MAIN COMPONENT
@@ -84,25 +85,36 @@ export default function SiteFooter() {
                 </li>
                 <li>
                   <a
-                    href="mailto:contact@blackwire.ma"
+                    href={`mailto:${company.email}`}
                     className="group flex items-center gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5"
                   >
                     <span className="w-1 h-1 rounded-full bg-white/40 group-hover:bg-[#EFBF04] transition-colors" />
-                    <span>contact@blackwire.ma</span>
+                    <span>{company.email}</span>
                   </a>
                 </li>
                 <li>
                   <a
-                    href="tel:+212522000000"
+                    href={`tel:${company.phone.e164}`}
                     className="group flex items-center gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5 font-mono text-[13px]"
                   >
                     <span className="w-1 h-1 rounded-full bg-white/40 group-hover:bg-[#EFBF04] transition-colors" />
-                    <span>+212 (0) 5 22 00 00 00</span>
+                    <span>{company.phone.display}</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={whatsappUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex items-center gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5"
+                  >
+                    <span className="w-1 h-1 rounded-full bg-white/40 group-hover:bg-[#25D366] transition-colors" />
+                    <span>WhatsApp</span>
                   </a>
                 </li>
                 <li className="pt-2">
                   <span className="text-[14px] text-neutral-400 font-light block">
-                    Casablanca, Maroc
+                    {company.legal.city} · RDV {company.presence.summary}
                   </span>
                 </li>
               </ul>

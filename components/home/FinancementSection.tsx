@@ -1,48 +1,38 @@
 import Link from "next/link";
 import { C } from "@/lib/theme";
 import Reveal from "./Reveal";
-import { Eyebrow, SectionTitle } from "./ui";
+import { Eyebrow } from "./ui";
 
-// Chiffres repris de la version précédente du site (programme MOWAKABA, Maroc PME).
-const STATS = [
-  { value: "90 %", label: "de prise en charge pour une TPE", note: "plafond 40 000 MAD" },
-  { value: "80 %", label: "de prise en charge pour une PME", note: "plafond 150 000 MAD" },
-  { value: "1 an", label: "d'ancienneté minimum", note: "RC et situation fiscale à jour" },
+const POINTS = [
+  { title: "Formations éligibles", text: "Nos parcours « intelligence hybride », IA et données peuvent être pris en charge dans le cadre des GIAC et des Contrats Spéciaux de Formation (CSF)." },
+  { title: "Dossier accompagné", text: "Nous préparons avec vous l'ingénierie de formation et les pièces du dossier de remboursement." },
+  { title: "Conditions en vigueur", text: "L'éligibilité et le taux de prise en charge dépendent de votre situation et des règles du dispositif au moment de la demande." },
 ];
 
 export default function FinancementSection() {
   return (
-    <section id="financement" className="scroll-mt-20 relative overflow-hidden" style={{ background: C.night, color: C.onNight }}>
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-20 sm:py-28 grid lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-20 items-center">
+    <section id="financement" className="scroll-mt-20" style={{ background: C.night, color: C.onNight }}>
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-20 grid lg:grid-cols-[1fr_1.4fr] gap-10 lg:gap-16 items-start">
         <Reveal>
-          <Eyebrow tone="dark">Financement · programme MOWAKABA</Eyebrow>
-          <SectionTitle>
-            Votre projet est <span style={{ color: C.gold }}>probablement subventionnable.</span>
-          </SectionTitle>
-          <p className="mt-5 text-[17px] leading-relaxed max-w-xl" style={{ color: C.onNightMuted }}>
-            Le programme MOWAKABA, piloté par Maroc PME, prend en charge une large part des projets de digitalisation : ERP, outils de gestion, plateformes web, facturation électronique. Le radar et l&apos;audit servent de base au dossier technique, que nous montons avec vous.
+          <Eyebrow tone="dark">Financement des formations</Eyebrow>
+          <h2 className="mt-4 text-[30px] sm:text-[38px] font-bold tracking-[-0.035em] leading-[1.1] text-balance">
+            Vos formations peuvent être <span style={{ color: C.gold }}>remboursées.</span>
+          </h2>
+          <p className="mt-4 text-[16px] leading-relaxed" style={{ color: C.onNightMuted }}>
+            Les entreprises qui cotisent à la taxe de formation professionnelle peuvent faire financer la montée en compétences de leurs équipes.
           </p>
-          <Link
-            href="/radar"
-            className="mt-8 inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-[15px] font-semibold transition-colors"
-            style={{ border: "1px solid rgba(239,191,4,0.5)", color: C.gold }}
-          >
-            Commencer par le radar →
+          <Link href="/contact" className="mt-7 inline-flex items-center gap-2 text-[15px] font-semibold hover:underline underline-offset-4" style={{ color: C.gold }}>
+            Vérifier mon éligibilité →
           </Link>
         </Reveal>
-        <div className="grid gap-4">
-          {STATS.map((s, i) => (
-            <Reveal key={s.label} delay={i * 0.08}>
-              <div className="rounded-2xl p-6 flex items-center gap-6" style={{ background: C.night2, border: "1px solid rgba(245,243,238,0.07)" }}>
-                <span className="text-[40px] sm:text-[46px] font-bold tracking-[-0.04em] leading-none tabular-nums shrink-0 min-w-[120px]" style={{ color: i < 2 ? C.gold : C.onNight }}>
-                  {s.value}
-                </span>
-                <span>
-                  <span className="block text-[16px] font-medium">{s.label}</span>
-                  <span className="block text-[13.5px] mt-1" style={{ color: C.onNightMuted }}>
-                    {s.note}
-                  </span>
-                </span>
+        <div className="grid sm:grid-cols-3 gap-4">
+          {POINTS.map((p, i) => (
+            <Reveal key={p.title} delay={i * 0.06}>
+              <div className="h-full rounded-2xl p-6" style={{ background: C.night2, border: "1px solid rgba(245,243,238,0.07)" }}>
+                <h3 className="text-[16px] font-semibold">{p.title}</h3>
+                <p className="mt-2 text-[14px] leading-relaxed" style={{ color: C.onNightMuted }}>
+                  {p.text}
+                </p>
               </div>
             </Reveal>
           ))}

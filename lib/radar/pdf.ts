@@ -4,6 +4,7 @@
  */
 import { AXES, MATURITY_LEVELS, OFFERS, REFERENCES, FRAMEWORK_VERSION, QUESTIONS } from "./framework.ts";
 import { getSector, type RadarResult } from "./scoring.ts";
+import { company } from "../../config/company.ts";
 
 /** Les polices standard du PDF n'acceptent que le jeu Latin-1/WinAnsi : on normalise la typographie. */
 function t(s: string): string {
@@ -48,7 +49,7 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
     doc.line(M, H - 14, W - M, H - 14);
     font("normal", 7.5);
     color(MUTED);
-    doc.text(t(`Radar Digital Blackwire - référentiel v${FRAMEWORK_VERSION} - ${date}`), M, H - 9);
+    doc.text(t(`Radar Digital Blackwire - référentiel v${FRAMEWORK_VERSION} - ${date} - ${company.domain}`), M, H - 9);
     doc.text(`${page}/2`, W - M, H - 9, { align: "right" });
   };
 
@@ -224,7 +225,7 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
   doc.text(t("Un consultant Blackwire vous rappelle sous 48 h"), M + 6, y + 8.5);
   font("normal", 9);
   color([220, 218, 212]);
-  doc.text(t("Pour lire ce radar avec vous et définir le premier chantier, en visio ou en présentiel."), M + 6, y + 14.5);
+  doc.text(t(`En visio ou en présentiel ${company.presence.summary}.  ${company.phone.display} (appel et WhatsApp)  -  ${company.email}`), M + 6, y + 14.5);
   y += 26;
 
   // Méthodologie

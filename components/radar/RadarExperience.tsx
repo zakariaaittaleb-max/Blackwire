@@ -18,6 +18,7 @@ import {
 } from "@/lib/radar/framework";
 import { computeRadar, getSector, missingAnswers, type Answers, type RadarResult } from "@/lib/radar/scoring";
 import { validateLead, type FieldErrors, type Lead, type RdvMode } from "@/lib/radar/validation";
+import { company, whatsappUrl } from "@/config/company";
 
 /* ───────────────────────── État & persistance ───────────────────────── */
 
@@ -607,7 +608,10 @@ function Gate({
           </Field>
 
           <fieldset>
-            <legend className="text-[14px] font-semibold mb-2">Rendez-vous de restitution</legend>
+            <legend className="flex items-baseline justify-between gap-2 text-[14px] font-semibold mb-2">
+              Rendez-vous de restitution
+              <span className="font-normal text-[12px]" style={{ color: C.muted }}>Présentiel {company.presence.summary}</span>
+            </legend>
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
@@ -643,7 +647,11 @@ function Gate({
               className="mt-1 w-4 h-4 shrink-0 accent-[#16171A] cursor-pointer"
             />
             <span>
-              J&apos;accepte que Blackwire utilise ces informations pour m&apos;envoyer mes résultats et me recontacter au sujet de ce diagnostic, conformément à la loi 09-08 relative à la protection des données personnelles. Je peux exercer mes droits d&apos;accès, de rectification et d&apos;opposition à tout moment.
+              J&apos;accepte que Blackwire utilise ces informations pour m&apos;envoyer mes résultats et me recontacter au sujet de ce diagnostic, conformément à la loi 09-08 relative à la protection des données personnelles. Je peux exercer mes droits d&apos;accès, de rectification et d&apos;opposition à tout moment (voir la{" "}
+              <a href="/politique-confidentialite" target="_blank" className="underline underline-offset-2" style={{ color: C.ink }}>
+                politique de confidentialité
+              </a>
+              ).
               {errors.consent && <span className="block mt-1 font-medium" style={{ color: "#B42318" }}>{errors.consent}</span>}
             </span>
           </label>
@@ -778,6 +786,13 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
               <p className="text-[14px] leading-relaxed" style={{ color: "rgba(245,243,238,0.85)" }}>
                 <strong className="text-white">Un consultant Blackwire vous rappelle sous 48&nbsp;h</strong>
                 {phone ? <> au <span className="whitespace-nowrap">{phone}</span></> : ""} pour lire ce radar avec vous et définir votre premier chantier.
+                <span className="block mt-2">
+                  Envie d&apos;aller plus vite ?{" "}
+                  <a href={whatsappUrl(`Bonjour Blackwire, je viens de faire mon Radar Digital (score ${Math.round(result.globalScore)}/100). J'aimerais en parler.`)} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2" style={{ color: C.gold }}>
+                    Écrivez-nous sur WhatsApp
+                  </a>{" "}
+                  ou appelez le <a href={`tel:${company.phone.e164}`} className="whitespace-nowrap font-semibold" style={{ color: "#F5F3EE" }}>{company.phone.display}</a>.
+                </span>
               </p>
             </div>
           </div>

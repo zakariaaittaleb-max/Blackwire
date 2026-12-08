@@ -9,7 +9,7 @@ const STEPS = [
     name: "Audit digital",
     lead: "Le rendez-vous qui suit le radar.",
     text: "Un consultant analyse sur le terrain vos processus, vos outils et vos données, puis construit avec vous une feuille de route chiffrée.",
-    items: ["Audit du système d'information", "Cartographie des flux de données", "Feuille de route et arbitrages techniques", "Montage du dossier de financement"],
+    items: ["Audit du système d'information", "Cartographie des flux de données", "Feuille de route et arbitrages techniques", "Restitution en visio ou sur site"],
   },
   {
     step: "Étape 2",
@@ -23,7 +23,7 @@ const STEPS = [
     name: "Formation à l'intelligence hybride",
     lead: "L'autonomie de vos équipes.",
     text: "Un outil que personne ne maîtrise ne sert à rien. Vos équipes apprennent à travailler avec l'IA et les données, en gardant le jugement humain au centre.",
-    items: ["Prise en main des outils déployés", "Usages de l'IA par métier", "Vérification et esprit critique face à l'IA", "Culture de la donnée et cybersécurité"],
+    items: ["Prise en main des outils déployés", "Usages de l'IA par métier", "Vérification et esprit critique face à l'IA", "Formations finançables (GIAC, CSF)"],
   },
 ];
 
