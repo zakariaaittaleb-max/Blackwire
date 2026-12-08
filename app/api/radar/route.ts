@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import nodemailer from "nodemailer";
-import { contactConfig } from "@/config/contact";
-import { AXES, COMPANY_SIZES, OFFERS, QUESTIONS } from "@/lib/radar/framework";
+import { processLead } from "@/lib/leads";
+import { AXES, COMPANY_SIZES, FRAMEWORK_VERSION, OFFERS, QUESTIONS, type OfferId } from "@/lib/radar/framework";
 import { computeRadar, getSector, type RadarResult } from "@/lib/radar/scoring";
 import { parseSubmission, type Submission } from "@/lib/radar/validation";
 
@@ -69,29 +68,61 @@ export async function POST(request: Request) {
   }
 
   const submission = parsed.value;
+  const { lead } = submission;
   // Le score est toujours recalculé ici : on ne fait pas confiance à celui du navigateur.
   const result = computeRadar(submission.answers, submission.sectorId);
+  const score = Math.round(result.globalScore);
+  const summary = leadEmailHtml(submission, result);
+  const topOffer = result.offers[0].offer;
 
-  // Envoi à l'équipe. Un échec d'envoi ne prive pas le visiteur de ses résultats :
-  // il est journalisé et signalé dans la réponse.
-  let delivered = false;
-  if (contactConfig.smtp.auth.user && contactConfig.smtp.auth.pass) {
-    try {
-      const transporter = nodemailer.createTransport(contactConfig.smtp);
-      await transporter.sendMail({
-        from: `"Radar Digital Blackwire" <${contactConfig.smtp.auth.user}>`,
-        replyTo: submission.lead.email,
-        to: contactConfig.receiverEmail,
-        subject: `[Radar Digital] ${submission.lead.name} — ${Math.round(result.globalScore)}/100 — à rappeler`,
-        html: leadEmailHtml(submission, result),
-      });
-      delivered = true;
-    } catch (error) {
-      console.error("[radar] Échec de l'envoi de l'e-mail :", error);
-    }
-  } else {
-    console.warn("[radar] SMTP non configuré : lead non transmis par e-mail.");
-  }
+  // Un échec d'un canal ne prive pas le visiteur de ses résultats : il est journalisé
+  // et noté sur le lead en base.
+  const outcome = await processLead(
+    "radar",
+    {
+      source: "radar",
+      name: lead.name,
+      email: lead.email,
+      phone: lead.phone,
+      role: lead.role,
+      rdv_mode: lead.rdvMode,
+      sector_id: submission.sectorId,
+      size_id: submission.sizeId,
+      answers: submission.answers,
+      global_score: Math.round(result.globalScore * 10) / 10,
+      global_level: result.globalLevel,
+      axis_scores: Object.fromEntries(result.axes.map((a) => [a.axis, Math.round(a.score * 10) / 10])),
+      roadmap: result.roadmap.map((r) => r.questionId),
+      framework_version: FRAMEWORK_VERSION,
+      consent: lead.consent,
+    },
+    {
+      fromName: "Radar Digital Blackwire",
+      replyTo: lead.email,
+      subject: `[Radar Digital] ${lead.name} — ${score}/100 — à rappeler`,
+      html: summary,
+    },
+    {
+      title: `Radar Digital — ${lead.name} — ${score}/100`,
+      contactName: lead.name,
+      email: lead.email,
+      phone: lead.phone,
+      role: lead.role,
+      description: summary,
+      team: "Formation & Conseil",
+      source: "Radar Digital Blackwire",
+      tags: ["Source : Radar Digital", OFFER_TAG[topOffer], ...(lead.role === "Dirigeant / Gérant" ? ["Persona : DG"] : [])],
+      // Plus la maturité est basse, plus le besoin d'accompagnement est fort.
+      priority: score < 40 ? "2" : "1",
+    },
+  );
 
-  return NextResponse.json({ ok: true, result, delivered }, { status: 200 });
+  return NextResponse.json({ ok: true, result, delivered: outcome.received }, { status: 200 });
 }
+
+/** Étiquette Odoo du métier correspondant à l'offre la plus pertinente. */
+const OFFER_TAG: Record<OfferId, string> = {
+  audit: "Segment : ERP / digitalisation",
+  automatisation: "Métier : IA / automatisation",
+  formation: "Métier : Formation",
+};

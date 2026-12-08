@@ -1,4 +1,4 @@
-import { company } from "./company";
+import { company } from "./company.ts";
 
 const port = parseInt(process.env.SMTP_PORT || "587", 10);
 
