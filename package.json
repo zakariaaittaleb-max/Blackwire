@@ -6,11 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:radar": "node --test lib/radar/radar.test.ts"
   },
   "dependencies": {
     "@vercel/speed-insights": "^2.0.0",
     "framer-motion": "^13.2.0",
+    "jspdf": "^3.0.4",
     "lenis": "^1.3.26",
     "next": "16.3.4",
     "nodemailer": "^10.0.13",

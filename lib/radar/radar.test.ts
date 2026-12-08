@@ -1,0 +1,116 @@
+/**
+ * Tests du moteur du radar. Lancer avec : npm run test:radar
+ * (Node ≥ 22.18 exécute directement le TypeScript.)
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { AXES, QUESTIONS, SECTORS, type Level } from "./framework.ts";
+import { computeRadar, levelToScore, missingAnswers, scoreToLevel, type Answers } from "./scoring.ts";
+import { parseSubmission } from "./validation.ts";
+
+const all = (level: Level): Answers => Object.fromEntries(QUESTIONS.map((q) => [q.id, level]));
+
+test("le référentiel est cohérent : 4 axes × 4 critères, 5 niveaux, identifiants uniques", () => {
+  assert.equal(AXES.length, 4);
+  assert.equal(QUESTIONS.length, 16);
+  for (const axis of AXES) assert.equal(QUESTIONS.filter((q) => q.axis === axis.id).length, 4, axis.id);
+  assert.equal(new Set(QUESTIONS.map((q) => q.id)).size, 16);
+  for (const q of QUESTIONS) {
+    assert.equal(q.levels.length, 5, q.id);
+    assert.ok(q.levels.every((l) => l.trim().length > 0), q.id);
+  }
+});
+
+test("les poids de chaque secteur somment à 1", () => {
+  for (const s of SECTORS) {
+    const sum = Object.values(s.weights).reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(sum - 1) < 1e-9, `${s.id} : ${sum}`);
+  }
+});
+
+test("conversion niveau ↔ score aux bornes", () => {
+  assert.equal(levelToScore(1), 0);
+  assert.equal(levelToScore(3), 50);
+  assert.equal(levelToScore(5), 100);
+  assert.equal(scoreToLevel(0), 1);
+  assert.equal(scoreToLevel(19.9), 1);
+  assert.equal(scoreToLevel(20), 2);
+  assert.equal(scoreToLevel(59.9), 3);
+  assert.equal(scoreToLevel(60), 4);
+  assert.equal(scoreToLevel(100), 5);
+});
+
+test("tout au niveau 1 donne 0/100 Initial ; tout au niveau 5 donne 100/100 Optimisé, sans feuille de route", () => {
+  for (const s of SECTORS) {
+    const low = computeRadar(all(1), s.id);
+    assert.equal(low.globalScore, 0);
+    assert.equal(low.globalLevelName, "Initial");
+    assert.equal(low.roadmap.length, 5);
+
+    const high = computeRadar(all(5), s.id);
+    assert.equal(high.globalScore, 100);
+    assert.equal(high.globalLevelName, "Optimisé");
+    assert.equal(high.roadmap.length, 0);
+  }
+});
+
+test("la pondération sectorielle change le score global, pas les scores par axe", () => {
+  // Data fort (5), reste faible (1).
+  const answers = all(1);
+  for (const q of QUESTIONS.filter((q) => q.axis === "data")) answers[q.id] = 5;
+  const sante = computeRadar(answers, "sante");
+  const autre = computeRadar(answers, "autre");
+  assert.equal(sante.globalScore, 35); // poids data 0,35
+  assert.equal(autre.globalScore, 25); // poids data 0,25
+  assert.deepEqual(
+    sante.axes.map((a) => a.score),
+    autre.axes.map((a) => a.score),
+  );
+});
+
+test("la feuille de route cible les critères faibles, au plus 2 par axe", () => {
+  const answers = all(4);
+  answers.IA1 = 1;
+  answers.IA2 = 1;
+  answers.IA3 = 1;
+  answers.C3 = 2;
+  const r = computeRadar(answers, "autre");
+  assert.ok(r.roadmap.length <= 5);
+  assert.equal(r.roadmap.filter((i) => i.axis === "ia").length, 2);
+  assert.ok(r.roadmap.some((i) => i.questionId === "C3"));
+  // Les deux premières actions viennent de l'axe IA, le plus faible.
+  assert.deepEqual(r.roadmap.slice(0, 2).map((i) => i.axis), ["ia", "ia"]);
+  assert.equal(r.offers[0].offer, "automatisation");
+});
+
+test("un questionnaire incomplet est refusé", () => {
+  const partial = all(3);
+  delete partial.D1;
+  assert.deepEqual(missingAnswers(partial), ["D1"]);
+  assert.throws(() => computeRadar(partial, "autre"), /D1/);
+});
+
+test("la validation serveur rejette les valeurs hors échelle et les champs invalides", () => {
+  const bad = parseSubmission({
+    sectorId: "inconnu",
+    sizeId: "10-49",
+    answers: { ...all(3), D1: 7 },
+    lead: { name: "A", email: "pas-un-email", phone: "12", role: "Pirate", rdvMode: "visio", consent: false },
+  });
+  assert.equal(bad.ok, false);
+  if (!bad.ok) {
+    for (const k of ["sectorId", "answers", "name", "email", "phone", "role", "consent"]) assert.ok(k in bad.errors, k);
+  }
+
+  const good = parseSubmission({
+    sectorId: "sante",
+    sizeId: "1-9",
+    answers: all(3),
+    lead: { name: "Dr Amina", email: "Amina@Exemple.ma ", phone: "+212 6 12 34 56 78", role: "Associé / Praticien", rdvMode: "presentiel", consent: true },
+  });
+  assert.equal(good.ok, true);
+  if (good.ok) {
+    assert.equal(good.value.lead.email, "amina@exemple.ma");
+    assert.equal(good.value.lead.phone, "+212612345678");
+  }
+});

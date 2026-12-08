@@ -1,0 +1,256 @@
+/**
+ * Rapport PDF brandé du Radar Digital, généré dans le navigateur.
+ * jsPDF est importé dynamiquement : il n'est téléchargé que si l'utilisateur clique.
+ */
+import { AXES, MATURITY_LEVELS, OFFERS, REFERENCES, FRAMEWORK_VERSION, QUESTIONS } from "./framework.ts";
+import { getSector, type RadarResult } from "./scoring.ts";
+
+/** Les polices standard du PDF n'acceptent que le jeu Latin-1/WinAnsi : on normalise la typographie. */
+function t(s: string): string {
+  return s
+    .replace(/[’‘]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/…/g, "...")
+    .replace(/[–—]/g, "-")
+    .replace(/→/g, "->")
+    .replace(/œ/g, "oe")
+    .replace(/ | /g, " ");
+}
+
+type RGB = [number, number, number];
+const GOLD: RGB = [239, 191, 4];
+const GOLD_DEEP: RGB = [138, 109, 0];
+const INK: RGB = [22, 23, 26];
+const MUTED: RGB = [107, 110, 118];
+const LINE: RGB = [228, 224, 214];
+const NIGHT: RGB = [11, 12, 14];
+const IVORY: RGB = [247, 245, 240];
+
+export async function downloadRadarPdf(result: RadarResult, recipientName: string) {
+  const { jsPDF } = await import("jspdf");
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const W = 210;
+  const H = 297;
+  const M = 16;
+  const sector = getSector(result.sectorId);
+  const date = new Date().toLocaleDateString("fr-MA", { day: "2-digit", month: "long", year: "numeric" });
+
+  const fill = (c: RGB) => doc.setFillColor(c[0], c[1], c[2]);
+  const draw = (c: RGB) => doc.setDrawColor(c[0], c[1], c[2]);
+  const color = (c: RGB) => doc.setTextColor(c[0], c[1], c[2]);
+  const font = (style: "normal" | "bold", size: number) => {
+    doc.setFont("helvetica", style);
+    doc.setFontSize(size);
+  };
+  const footer = (page: number) => {
+    draw(LINE);
+    doc.setLineWidth(0.2);
+    doc.line(M, H - 14, W - M, H - 14);
+    font("normal", 7.5);
+    color(MUTED);
+    doc.text(t(`Radar Digital Blackwire - référentiel v${FRAMEWORK_VERSION} - ${date}`), M, H - 9);
+    doc.text(`${page}/2`, W - M, H - 9, { align: "right" });
+  };
+
+  // ───────────────────────── Page 1 ─────────────────────────
+  fill(NIGHT);
+  doc.rect(0, 0, W, 124, "F");
+
+  font("bold", 11);
+  color(GOLD);
+  doc.text("BLACKWIRE", M, 18);
+  font("normal", 8.5);
+  color([200, 198, 192]);
+  doc.text(t("Radar Digital - rapport de maturité"), W - M, 18, { align: "right" });
+
+  font("bold", 20);
+  color([245, 243, 238]);
+  doc.text(t(`Résultats de ${recipientName}`), M, 34);
+  font("normal", 9.5);
+  color([200, 198, 192]);
+  doc.text(t(`Secteur : ${sector.label}  -  ${date}`), M, 41);
+
+  // Score global
+  font("bold", 44);
+  color(GOLD);
+  doc.text(String(Math.round(result.globalScore)), M, 72);
+  const scoreW = doc.getTextWidth(String(Math.round(result.globalScore)));
+  font("normal", 12);
+  color([200, 198, 192]);
+  doc.text("/100", M + scoreW + 2, 72);
+  font("bold", 13);
+  color([245, 243, 238]);
+  doc.text(t(`Niveau ${result.globalLevel} - ${result.globalLevelName}`), M, 82);
+  font("normal", 9);
+  color([200, 198, 192]);
+  const levelSummary = MATURITY_LEVELS[result.globalLevel - 1].summary;
+  doc.text(doc.splitTextToSize(t(levelSummary), 78), M, 89);
+
+  // Radar
+  const cx = 143;
+  const cy = 72;
+  const R = 32;
+  const n = result.axes.length;
+  const ang = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+  const pt = (i: number, v: number): [number, number] => [cx + (v / 100) * R * Math.cos(ang(i)), cy + (v / 100) * R * Math.sin(ang(i))];
+  doc.setLineWidth(0.2);
+  draw([70, 72, 78]);
+  for (const v of [20, 40, 60, 80, 100]) {
+    for (let i = 0; i < n; i++) {
+      const a = pt(i, v);
+      const b = pt((i + 1) % n, v);
+      doc.line(a[0], a[1], b[0], b[1]);
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const p = pt(i, 100);
+    doc.line(cx, cy, p[0], p[1]);
+  }
+  const poly = result.axes.map((a, i) => pt(i, Math.max(a.score, 4)));
+  const deltas = poly.slice(1).map((p, i) => [p[0] - poly[i][0], p[1] - poly[i][1]]);
+  fill([92, 76, 14]);
+  draw(GOLD);
+  doc.setLineWidth(0.7);
+  doc.lines(deltas, poly[0][0], poly[0][1], [1, 1], "FD", true);
+  fill(GOLD);
+  for (const p of poly) doc.circle(p[0], p[1], 0.9, "F");
+  font("bold", 7.5);
+  result.axes.forEach((a, i) => {
+    const p = pt(i, 128);
+    const cos = Math.cos(ang(i));
+    const align = Math.abs(cos) < 0.2 ? "center" : cos > 0 ? "left" : "right";
+    color([245, 243, 238]);
+    const short = AXES.find((x) => x.id === a.axis)!.short;
+    doc.text(t(short), p[0], p[1], { align });
+    color(GOLD);
+    doc.text(`${Math.round(a.score)}`, p[0], p[1] + 3.6, { align });
+  });
+
+  // Scores par axe
+  let y = 134;
+  font("bold", 12);
+  color(INK);
+  doc.text(t("Détail par axe"), M, y);
+  y += 8;
+  for (const a of result.axes) {
+    font("bold", 10);
+    color(INK);
+    doc.text(t(a.name), M, y);
+    font("normal", 9);
+    color(MUTED);
+    doc.text(t(`${Math.round(a.score)}/100 - ${a.levelName} - poids ${Math.round(a.weight * 100)} %`), W - M, y, { align: "right" });
+    y += 4;
+    fill(IVORY);
+    doc.roundedRect(M, y, W - 2 * M, 2.6, 1.3, 1.3, "F");
+    fill(GOLD);
+    doc.roundedRect(M, y, Math.max(2.6, ((W - 2 * M) * a.score) / 100), 2.6, 1.3, 1.3, "F");
+    y += 7;
+    font("normal", 8.5);
+    for (const c of a.criteria) {
+      color(INK);
+      doc.text(t(c.criterion), M + 3, y);
+      color(MUTED);
+      doc.text(t(`niveau ${c.level}/5`), W - M, y, { align: "right" });
+      y += 4.6;
+    }
+    y += 4;
+  }
+  footer(1);
+
+  // ───────────────────────── Page 2 ─────────────────────────
+  doc.addPage();
+  y = 22;
+  font("bold", 16);
+  color(INK);
+  doc.text(t("Votre feuille de route prioritaire"), M, y);
+  y += 6;
+  font("normal", 9);
+  color(MUTED);
+  doc.text(t("Actions classées par impact attendu, selon vos réponses et la pondération de votre secteur."), M, y);
+  y += 9;
+
+  if (result.roadmap.length === 0) {
+    font("normal", 10);
+    color(INK);
+    doc.text(t("Tous vos critères sont au niveau maximal : l'enjeu est désormais de maintenir l'avance."), M, y);
+    y += 10;
+  }
+  result.roadmap.forEach((item, i) => {
+    const detail = doc.splitTextToSize(t(item.detail), W - 2 * M - 14);
+    const h = 12 + detail.length * 4.2;
+    fill(IVORY);
+    doc.roundedRect(M, y, W - 2 * M, h, 2, 2, "F");
+    fill(GOLD);
+    doc.circle(M + 6, y + 6.5, 3.4, "F");
+    font("bold", 9);
+    color(NIGHT);
+    doc.text(String(i + 1), M + 6, y + 7.7, { align: "center" });
+    font("bold", 10.5);
+    color(INK);
+    doc.text(t(item.title), M + 13, y + 7.5);
+    font("normal", 8);
+    color(GOLD_DEEP);
+    doc.text(t(`${item.horizon}  -  ${OFFERS[item.offer].name}`), W - M - 4, y + 7.5, { align: "right" });
+    font("normal", 9);
+    color(MUTED);
+    doc.text(detail, M + 13, y + 13);
+    y += h + 3;
+  });
+
+  y += 4;
+  font("bold", 12);
+  color(INK);
+  doc.text(t("Comment Blackwire vous accompagne"), M, y);
+  y += 7;
+  for (const id of ["audit", "automatisation", "formation"] as const) {
+    const o = OFFERS[id];
+    font("bold", 10);
+    color(INK);
+    doc.text(t(`${o.step}. ${o.name}`), M, y);
+    y += 4.6;
+    font("normal", 9);
+    color(MUTED);
+    const lines = doc.splitTextToSize(t(o.promise), W - 2 * M);
+    doc.text(lines, M, y);
+    y += lines.length * 4.2 + 3;
+  }
+
+  // Encadré de rappel
+  y += 2;
+  fill(NIGHT);
+  doc.roundedRect(M, y, W - 2 * M, 20, 2, 2, "F");
+  font("bold", 11);
+  color(GOLD);
+  doc.text(t("Un consultant Blackwire vous rappelle sous 48 h"), M + 6, y + 8.5);
+  font("normal", 9);
+  color([220, 218, 212]);
+  doc.text(t("Pour lire ce radar avec vous et définir le premier chantier, en visio ou en présentiel."), M + 6, y + 14.5);
+  y += 26;
+
+  // Méthodologie
+  font("bold", 10);
+  color(INK);
+  doc.text(t("Méthodologie"), M, y);
+  y += 5;
+  font("normal", 8);
+  color(MUTED);
+  const method = t(
+    `${QUESTIONS.length} critères répartis sur 4 axes, chacun évalué sur une échelle de maturité à 5 niveaux (CMMI). ` +
+      `Score d'un critère = (niveau - 1) / 4 x 100 ; score d'un axe = moyenne de ses critères ; ` +
+      `score global = moyenne pondérée selon le secteur (${sector.label} : ` +
+      AXES.map((a) => `${a.short} ${Math.round(sector.weights[a.id] * 100)} %`).join(", ") +
+      `). Auto-évaluation déclarative : elle donne une orientation, pas un audit.`,
+  );
+  const mLines = doc.splitTextToSize(method, W - 2 * M);
+  doc.text(mLines, M, y);
+  y += mLines.length * 3.8 + 3;
+  font("normal", 7.5);
+  for (const r of REFERENCES) {
+    doc.text(t(`- ${r.name} (${r.publisher})`), M, y);
+    y += 3.8;
+  }
+  footer(2);
+
+  const slug = recipientName.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "resultats";
+  doc.save(`radar-digital-blackwire-${slug}.pdf`);
+}
