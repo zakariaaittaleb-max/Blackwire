@@ -7,7 +7,7 @@ export function scrollToSection(id: string) {
   if (window.location.pathname === "/") {
     const el = document.getElementById(id);
     if (el) {
-      const lenis = (window as any).lenis;
+      const lenis = window.bwLenis;
       if (lenis) {
         lenis.scrollTo(el, {
           duration: 1.4,

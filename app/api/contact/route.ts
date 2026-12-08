@@ -18,7 +18,7 @@ export async function POST(request: Request) {
       ? customSubject 
       : subjectType;
 
-    const transporter = nodemailer.createTransport(contactConfig.smtp as any);
+    const transporter = nodemailer.createTransport(contactConfig.smtp);
 
     const mailOptions = {
       from: `"Formulaire Contact Blackwire" <${contactConfig.smtp.auth.user}>`,

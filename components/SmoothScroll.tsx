@@ -31,7 +31,7 @@ export default function SmoothScroll({ children }: SmoothScrollProps) {
       autoRaf: false,
     });
 
-    (window as any).lenis = lenis;
+    window.bwLenis = lenis;
 
     let rafId: number;
     function raf(time: number) {
@@ -60,7 +60,7 @@ export default function SmoothScroll({ children }: SmoothScrollProps) {
     return () => {
       cancelAnimationFrame(rafId);
       lenis.destroy();
-      delete (window as any).lenis;
+      delete window.bwLenis;
     };
   }, []);
 

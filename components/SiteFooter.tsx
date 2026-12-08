@@ -9,9 +9,9 @@ import { scrollToSection } from "@/lib/scroll";
 // =========================================================================
 export default function SiteFooter() {
   const navLinks = [
-    { label: "Perspectives", id: "perspectives" },
-    { label: "Missions", id: "missions" },
-    { label: "Expertises", id: "expertises" },
+    { label: "Méthode", id: "methode" },
+    { label: "Les 4 axes", id: "axes" },
+    { label: "Accompagnement", id: "accompagnement" },
     { label: "Financement", id: "financement" },
     { label: "FAQ", id: "faq" },
   ];
@@ -19,7 +19,7 @@ export default function SiteFooter() {
 
 
   return (
-    <footer className="w-full bg-[#000000] text-white relative z-20 overflow-hidden select-none border-t border-white/10 transform-gpu isolate">
+    <footer className="w-full bg-[#0B0C0E] text-white relative z-20 overflow-hidden select-none border-t border-white/10 transform-gpu isolate">
       {/* Main Inner Container */}
       <div className="max-w-[1400px] mx-auto px-6 sm:px-10 lg:px-14">
         {/* 2. Upper Grid & Content */}
@@ -32,17 +32,17 @@ export default function SiteFooter() {
               <div className="inline-flex items-center gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#EFBF04]" />
                 <span className="text-[11px] font-mono tracking-[0.16em] uppercase text-white/60">
-                  Engineering & Systèmes
+                  Radar Digital · Audit · IA
                 </span>
               </div>
 
               {/* Manifesto */}
               <h2 className="text-2xl sm:text-3xl lg:text-[34px] font-normal leading-[1.28] tracking-[-0.025em] text-white text-balance max-w-md">
-                « Des systèmes robustes qui s’adaptent à vos opérations, et non l’inverse. »
+                Mesurer d’abord. Agir ensuite.
               </h2>
 
               <p className="text-sm text-neutral-400 font-light leading-relaxed max-w-sm">
-                Conception et intégration d’infrastructures numériques souveraines pour les leaders d’Afrique et d’Europe.
+                Diagnostic de maturité digitale, automatisation, intégration de l’IA et formation à l’intelligence hybride, pour les organisations du Maroc et d’Afrique.
               </p>
             </div>
 
@@ -75,10 +75,10 @@ export default function SiteFooter() {
               <ul className="space-y-3.5">
                 <li>
                   <Link
-                    href="/contact"
+                    href="/radar"
                     className="group inline-flex items-center gap-2 text-[14px] text-white hover:text-[#EFBF04] transition-all duration-200 hover:translate-x-1.5 font-medium"
                   >
-                    <span>Page Contact</span>
+                    <span>Faire mon Radar Digital</span>
                     <span className="transition-transform duration-200 group-hover:translate-x-1 text-[#EFBF04]">→</span>
                   </Link>
                 </li>

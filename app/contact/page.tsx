@@ -2,14 +2,15 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import Header from '@/components/Header';
+import SiteHeader from '@/components/home/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 
 const SUBJECT_OPTIONS = [
-  "Intégration / Refonte ERP",
-  "Application Web Sur-Mesure",
-  "Infrastructure Cloud & DevOps",
-  "Conseil & Audit Technique",
+  "Audit digital",
+  "Automatisation & intégration IA",
+  "Formation à l'intelligence hybride",
+  "ERP, outils de gestion & infrastructure",
+  "Financement MOWAKABA",
   "Autre (Préciser)"
 ];
 
@@ -76,8 +77,8 @@ export default function ContactPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#000000] text-white flex flex-col relative overflow-hidden">
-      <Header />
+    <main className="min-h-screen bg-[#0B0C0E] text-white flex flex-col relative overflow-hidden">
+      <SiteHeader />
       
       {/* Background ambient glow matching the main site aesthetic */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[800px] h-[500px] bg-[#EFBF04] opacity-[0.03] blur-[120px] rounded-full pointer-events-none" />
