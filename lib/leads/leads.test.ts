@@ -134,6 +134,7 @@ test("Odoo MCP : session, recherche des identifiants et création de la piste", 
   assert.equal(mcp[0].headers.authorization, "Bearer cle-mcp");
   assert.equal(mcp.at(-1)!.headers["mcp-session-id"], "sess-1");
   const values = mcp.at(-1)!.body.params.arguments.values;
+  assert.equal(values.type, "lead", "le site crée des pistes, pas des opportunités");
   assert.equal(values.team_id, 1);
   assert.equal(values.source_id, 39);
   assert.deepEqual(values.tag_ids, [[6, 0, [26]]], "seules les étiquettes existantes sont liées");

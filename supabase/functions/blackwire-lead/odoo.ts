@@ -71,7 +71,7 @@ async function idByName(s: Session, model: string, name: string): Promise<number
   return id;
 }
 
-/** Crée l'opportunité et renvoie son identifiant Odoo. */
+/** Crée la piste (lead) et renvoie son identifiant Odoo. */
 export async function createOdooLead(cfg: OdooConfig, input: OdooLeadInput): Promise<number> {
   const s = await session(cfg);
   const [teamId, sourceId, mediumId, ...tagIds] = await Promise.all([
@@ -83,7 +83,7 @@ export async function createOdooLead(cfg: OdooConfig, input: OdooLeadInput): Pro
 
   const values: Record<string, unknown> = {
     name: input.title,
-    type: "opportunity",
+    type: "lead", // Première phase : une piste, qualifiée ensuite en opportunité dans Odoo.
     contact_name: input.contactName,
     email_from: input.email,
     phone: input.phone || false,
@@ -172,7 +172,7 @@ async function mcpIdByName(cfg: OdooMcpConfig, model: string, name: string): Pro
   return id;
 }
 
-/** Crée l'opportunité via le point d'accès MCP et renvoie son identifiant Odoo. */
+/** Crée la piste (lead) via le point d'accès MCP et renvoie son identifiant Odoo. */
 export async function createOdooLeadMcp(cfg: OdooMcpConfig, input: OdooLeadInput): Promise<number> {
   const [teamId, sourceId, mediumId, ...tagIds] = await Promise.all([
     mcpIdByName(cfg, "crm.team", input.team),
@@ -182,7 +182,7 @@ export async function createOdooLeadMcp(cfg: OdooMcpConfig, input: OdooLeadInput
   ]);
   const values: Record<string, unknown> = {
     name: input.title,
-    type: "opportunity",
+    type: "lead", // Première phase : une piste, qualifiée ensuite en opportunité dans Odoo.
     contact_name: input.contactName,
     email_from: input.email,
     phone: input.phone || false,

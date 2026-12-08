@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import RadarChart from "./RadarChart";
@@ -149,8 +150,8 @@ function TopBar({ step, dark, answered }: { step: Step; dark: boolean; answered:
   return (
     <header className="sticky top-0 z-40 backdrop-blur-md" style={{ background: dark ? "rgba(11,12,14,0.78)" : "rgba(247,245,240,0.85)", borderBottom: `1px solid ${dark ? "rgba(255,255,255,0.06)" : C.line}` }}>
       <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-        <Link href="/" className="font-bold text-lg tracking-[-0.03em] hover:opacity-80 transition-opacity">
-          Blackwire
+        <Link href="/" aria-label="Blackwire — accueil" className="hover:opacity-80 transition-opacity">
+          <BrandLogo />
         </Link>
         <div className="flex items-center gap-3 text-[13px]" style={{ color: dark ? "rgba(245,243,238,0.65)" : C.muted }}>
           <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: C.gold }} />

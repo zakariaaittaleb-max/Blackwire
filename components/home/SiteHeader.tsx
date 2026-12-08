@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { scrollToSection } from "@/lib/scroll";
@@ -42,8 +43,8 @@ export default function SiteHeader() {
       }}
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-6">
-        <Link href="/" className="font-bold text-lg sm:text-xl tracking-[-0.03em] hover:opacity-85 transition-opacity">
-          Blackwire
+        <Link href="/" aria-label="Blackwire — accueil" className="hover:opacity-85 transition-opacity">
+          <BrandLogo markClassName="w-8 h-8 sm:w-9 sm:h-9" textClassName="text-lg sm:text-xl" />
         </Link>
 
         <nav className="hidden lg:flex items-center gap-8" aria-label="Navigation principale">
