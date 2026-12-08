@@ -56,7 +56,7 @@ export default function PolitiqueConfidentialite() {
       <section>
         <h2>Destinataires et hébergement</h2>
         <p>
-          Les données sont accessibles à l&apos;équipe de {company.name} chargée du suivi commercial. Nous faisons appel à des prestataires techniques qui les traitent pour notre compte : Vercel Inc. (hébergement du site, États-Unis), Supabase Inc. (base de données des demandes, hébergée dans l&apos;Union européenne) et Microsoft (messagerie professionnelle Microsoft 365). Les demandes sont également enregistrées dans notre outil de gestion de la relation client (Odoo). Vos données peuvent donc être traitées hors du Maroc, auprès de prestataires qui s&apos;engagent contractuellement à les protéger.
+          Les données sont accessibles à l&apos;équipe de {company.name} chargée du suivi commercial. Nous faisons appel à des prestataires techniques qui les traitent pour notre compte : Vercel Inc. (hébergement du site, États-Unis), Supabase Inc. (base de données des demandes, hébergée dans l&apos;Union européenne) et Hostinger International (messagerie professionnelle). Les demandes sont également enregistrées dans notre outil de gestion de la relation client (Odoo). Vos données peuvent donc être traitées hors du Maroc, auprès de prestataires qui s&apos;engagent contractuellement à les protéger.
         </p>
       </section>
 

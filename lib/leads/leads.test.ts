@@ -32,6 +32,7 @@ before(async () => {
     if (req.url === "/rest/v1/rpc/blackwire_update_lead_sync") return res.end("");
     if (req.url === "/jsonrpc") {
       const { service, method, args } = body.params;
+      if (service === "db" && method === "list") return res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: ["blackwire_prod"] }));
       if (service === "common" && method === "authenticate") return res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: 6 }));
       const [, , , model, m, a] = args;
       if (m === "search") {
@@ -118,5 +119,18 @@ test("aucun canal configuré : le lead n'est pas reçu", async () => {
     assert.equal(calls.length, 0);
   } finally {
     Object.assign(process.env, saved);
+  }
+});
+
+test("sans ODOO_DB, la base unique du serveur est utilisée", async () => {
+  const saved = process.env.ODOO_DB;
+  delete process.env.ODOO_DB;
+  try {
+    const out = await processLead("test", row, mail, crm);
+    assert.equal(out.crm, true);
+    const auth = calls.find((c) => c.body?.params?.method === "authenticate")!;
+    assert.equal(auth.body.params.args[0], "blackwire_prod");
+  } finally {
+    process.env.ODOO_DB = saved;
   }
 });

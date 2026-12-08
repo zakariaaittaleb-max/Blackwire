@@ -8,10 +8,10 @@ const TIMEOUT_MS = 8000;
 
 function config() {
   const url = process.env.ODOO_URL?.replace(/\/+$/, "");
-  const db = process.env.ODOO_DB;
+  const db = process.env.ODOO_DB || null;
   const login = process.env.ODOO_LOGIN;
   const apiKey = process.env.ODOO_API_KEY;
-  return url && db && login && apiKey ? { url, db, login, apiKey } : null;
+  return url && login && apiKey ? { url, db, login, apiKey } : null;
 }
 
 export const odooConfigured = () => config() !== null;
@@ -33,20 +33,32 @@ async function jsonRpc<T>(url: string, service: string, method: string, args: un
 
 // Mis en cache pour la durée de vie de l'instance serverless.
 let cachedUid: number | null = null;
+let cachedDb: string | null = null;
 const idCache = new Map<string, number | null>();
+
+/** Sans ODOO_DB, on utilise la base du serveur s'il n'en héberge qu'une. */
+async function resolveDb(url: string, configured: string | null): Promise<string> {
+  if (configured) return configured;
+  if (cachedDb) return cachedDb;
+  const dbs = await jsonRpc<string[]>(url, "db", "list", []).catch(() => []);
+  if (dbs.length !== 1) throw new Error("Odoo : renseigner ODOO_DB (base introuvable ou serveur multi-bases).");
+  cachedDb = dbs[0];
+  return cachedDb;
+}
 
 async function session() {
   const cfg = config();
-  if (!cfg) throw new Error("Odoo non configuré (ODOO_URL, ODOO_DB, ODOO_LOGIN, ODOO_API_KEY).");
+  if (!cfg) throw new Error("Odoo non configuré (ODOO_URL, ODOO_LOGIN, ODOO_API_KEY).");
+  const db = await resolveDb(cfg.url, cfg.db);
   if (cachedUid === null) {
-    const uid = await jsonRpc<number | false>(cfg.url, "common", "authenticate", [cfg.db, cfg.login, cfg.apiKey, {}]);
+    const uid = await jsonRpc<number | false>(cfg.url, "common", "authenticate", [db, cfg.login, cfg.apiKey, {}]);
     if (!uid) throw new Error("Odoo : identifiants refusés (vérifier ODOO_DB, ODOO_LOGIN, ODOO_API_KEY).");
     cachedUid = uid;
   }
   const uid = cachedUid;
   return {
     call: <T>(model: string, method: string, args: unknown[], kwargs: Record<string, unknown> = {}) =>
-      jsonRpc<T>(cfg.url, "object", "execute_kw", [cfg.db, uid, cfg.apiKey, model, method, args, kwargs]),
+      jsonRpc<T>(cfg.url, "object", "execute_kw", [db, uid, cfg.apiKey, model, method, args, kwargs]),
   };
 }
 
@@ -108,5 +120,6 @@ export async function createOdooLead(input: OdooLeadInput): Promise<number> {
 /** Pour les tests. */
 export function resetOdooCache() {
   cachedUid = null;
+  cachedDb = null;
   idCache.clear();
 }
