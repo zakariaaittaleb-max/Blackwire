@@ -11,7 +11,7 @@
  *   blackwire_odoo_login et blackwire_odoo_api_key (utilisateur Odoo et sa clé).
  * Réglages facultatifs, avec leur valeur par défaut : blackwire_smtp_host (smtp.hostinger.com),
  *   blackwire_smtp_port (465), blackwire_smtp_user (support@blackwire.ma),
- *   blackwire_receiver_email (contact@blackwire.ma), blackwire_odoo_url (https://erp.blackwire.ma),
+ *   blackwire_receiver_email (team@blackwire.ma), blackwire_odoo_url (https://erp.blackwire.ma),
  *   blackwire_odoo_db (base unique du serveur).
  * GET ?diag=1 : vérifie SMTP et Odoo sans rien envoyer ni créer.
  */
@@ -70,7 +70,7 @@ async function sendEmail(mail: { fromName: string; subject: string; html: string
   await transporter.sendMail({
     from: `"${mail.fromName}" <${user}>`,
     replyTo,
-    to: (await cfg("blackwire_receiver_email")) || "contact@blackwire.ma",
+    to: (await cfg("blackwire_receiver_email")) || "team@blackwire.ma",
     subject: mail.subject,
     html: mail.html,
   });

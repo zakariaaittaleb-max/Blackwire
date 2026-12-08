@@ -9,7 +9,7 @@ export const company = {
   name: "Blackwire",
   domain: "blackwire.ma",
   url: "https://blackwire.ma",
-  email: "contact@blackwire.ma",
+  email: "team@blackwire.ma",
   phone: {
     /** Format international, pour les liens tel: et WhatsApp. */
     e164: "+212788034562",
