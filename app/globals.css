@@ -1,0 +1,79 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+:root {
+  --background: #000000;
+  --foreground: #ffffff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: #000000;
+  color: #ffffff;
+  color-scheme: dark;
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ========================================================================= */
+/* ⚡ HARDWARE-ACCELERATED GPU CSS ANIMATIONS (Compositor Thread Execution)   */
+/* Used by ExpertisesSection Motion Graphics                                 */
+/* ========================================================================= */
+@keyframes bwGpuSpin {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(0, 0, 0) rotate(360deg); }
+}
+@keyframes bwGpuSpinRev {
+  from { transform: translate3d(0, 0, 0) rotate(360deg); }
+  to { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+@keyframes bwGpuFloat {
+  0%, 100% { transform: translate3d(0, 0px, 0); }
+  50% { transform: translate3d(0, -8px, 0); }
+}
+@keyframes bwGpuPulse {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85; }
+  50% { transform: translate3d(0, 0, 0) scale(1.05); opacity: 1; }
+}
+@keyframes bwGpuRadar {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(0, 0, 0) rotate(360deg); }
+}
+@keyframes bwGpuDash {
+  to { stroke-dashoffset: -48px; }
+}
+@keyframes bwGpuWave {
+  to { stroke-dashoffset: -128px; }
+}
+@keyframes bwGpuRipple {
+  0% { transform: translate3d(0, 0, 0) scale(0.5); opacity: 0.8; }
+  100% { transform: translate3d(0, 0, 0) scale(2.2); opacity: 0; }
+}
+@keyframes bwGpuLed1 {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+@keyframes bwGpuLed2 {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+@keyframes bwGpuPacket {
+  0% { opacity: 0; transform: scale(0.6); }
+  50% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 0; transform: scale(0.6); }
+}
