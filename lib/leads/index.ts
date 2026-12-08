@@ -1,20 +1,11 @@
 /**
- * Traitement d'un lead : 1) Supabase (registre de référence), puis en parallèle
- * 2) e-mail à l'équipe et 3) piste dans le CRM Odoo. Chaque canal est indépendant :
- * l'échec de l'un n'empêche pas les autres, et le résultat est noté sur le lead.
- * À n'importer que depuis les routes API.
+ * Transmission d'un lead à l'Edge Function Supabase « blackwire-lead », qui l'enregistre,
+ * l'envoie par e-mail et crée la piste Odoo (voir supabase/functions/blackwire-lead).
+ * Le site ne détient aucun secret : seule la clé publique (publishable) est utilisée.
  */
-import nodemailer from "nodemailer";
-import { contactConfig } from "../../config/contact.ts";
-import { createOdooLead, odooConfigured, type OdooLeadInput } from "./odoo.ts";
-import { insertLead, supabaseConfigured, updateLeadSync, type LeadRow } from "./supabase.ts";
+import type { LeadPayload } from "../../supabase/functions/blackwire-lead/render.ts";
 
-export interface LeadEmail {
-  fromName: string;
-  replyTo: string;
-  subject: string;
-  html: string;
-}
+export type { LeadPayload, RadarSummary } from "../../supabase/functions/blackwire-lead/render.ts";
 
 export interface LeadOutcome {
   stored: boolean;
@@ -24,55 +15,36 @@ export interface LeadOutcome {
   received: boolean;
 }
 
-const smtpConfigured = () => Boolean(contactConfig.smtp.auth.user && contactConfig.smtp.auth.pass);
+// Valeurs publiques par conception (clé « publishable ») ; surchargeables par l'environnement.
+const SUPABASE_URL = "https://mzqleykmqbotbmwbgfpb.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_P_7no3R1V7BmqgBPZYbRag_EpUTwAHy";
 
-async function sendEmail(mail: LeadEmail) {
-  const transporter = nodemailer.createTransport(contactConfig.smtp);
-  await transporter.sendMail({
-    from: `"${mail.fromName}" <${contactConfig.smtp.auth.user}>`,
-    replyTo: mail.replyTo,
-    to: contactConfig.receiverEmail,
-    subject: mail.subject,
-    html: mail.html,
-  });
-}
+const NOT_RECEIVED: LeadOutcome = { stored: false, delivered: false, crm: false, received: false };
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
-export async function processLead(tag: string, row: LeadRow, mail: LeadEmail, crm: OdooLeadInput): Promise<LeadOutcome> {
-  let leadId: string | null = null;
-  if (supabaseConfigured()) {
-    try {
-      leadId = await insertLead(row);
-    } catch (e) {
-      console.error(`[${tag}] Supabase :`, errorText(e));
+export async function processLead(payload: LeadPayload): Promise<LeadOutcome> {
+  const url = (process.env.SUPABASE_URL || SUPABASE_URL).replace(/\/+$/, "");
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY;
+  try {
+    const res = await fetch(`${url}/functions/v1/blackwire-lead`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: key },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(25000),
+      cache: "no-store",
+    });
+    const data = (await res.json().catch(() => null)) as Partial<LeadOutcome> | null;
+    if (!res.ok || !data) {
+      console.error(`[leads] blackwire-lead : HTTP ${res.status}`, data);
+      return NOT_RECEIVED;
     }
-  } else {
-    console.warn(`[${tag}] Supabase non configuré : lead non enregistré en base.`);
+    return {
+      stored: data.stored === true,
+      delivered: data.delivered === true,
+      crm: data.crm === true,
+      received: data.received === true,
+    };
+  } catch (e) {
+    console.error("[leads] blackwire-lead injoignable :", e instanceof Error ? e.message : e);
+    return NOT_RECEIVED;
   }
-
-  const [mailResult, crmResult] = await Promise.allSettled([
-    smtpConfigured() ? sendEmail(mail) : Promise.reject(new Error("SMTP non configuré")),
-    odooConfigured() ? createOdooLead(crm) : Promise.reject(new Error("Odoo non configuré")),
-  ]);
-  if (mailResult.status === "rejected") console.error(`[${tag}] E-mail :`, errorText(mailResult.reason));
-  if (crmResult.status === "rejected") console.error(`[${tag}] Odoo :`, errorText(crmResult.reason));
-
-  const delivered = mailResult.status === "fulfilled";
-  const odooLeadId = crmResult.status === "fulfilled" ? crmResult.value : null;
-
-  if (leadId) {
-    try {
-      await updateLeadSync(leadId, {
-        emailDelivered: delivered,
-        odooLeadId,
-        odooError: crmResult.status === "rejected" ? errorText(crmResult.reason) : null,
-      });
-    } catch (e) {
-      console.error(`[${tag}] Supabase (suivi) :`, errorText(e));
-    }
-  }
-
-  const outcome = { stored: leadId !== null, delivered, crm: odooLeadId !== null };
-  return { ...outcome, received: outcome.stored || outcome.delivered || outcome.crm };
 }
