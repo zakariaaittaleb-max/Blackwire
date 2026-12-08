@@ -44,7 +44,7 @@ export default function MentionsLegales() {
       <section>
         <h2>Hébergement</h2>
         <p>
-          Le site est hébergé par Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis —{" "}
+          Le site est hébergé par Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis.{" "}
           <a href="https://vercel.com" target="_blank" rel="noopener noreferrer">
             vercel.com
           </a>
@@ -55,7 +55,7 @@ export default function MentionsLegales() {
       <section>
         <h2>Propriété intellectuelle</h2>
         <p>
-          L&apos;ensemble des contenus du site — textes, référentiel et questionnaire du Radar Digital, graphismes, logo — est la propriété de {l.legalName}, sauf mention contraire. Toute reproduction ou réutilisation sans autorisation écrite préalable est interdite.
+          L&apos;ensemble des contenus du site (textes, référentiel et questionnaire du Radar Digital, graphismes, logo) est la propriété de {l.legalName}, sauf mention contraire. Toute reproduction ou réutilisation sans autorisation écrite préalable est interdite.
         </p>
         <p>
           Les logos des clients cités restent la propriété de leurs titulaires respectifs et sont reproduits avec leur accord. Les référentiels mentionnés (EU Digital Maturity Assessment, DAMA-DMBOK, DigComp, CMMI) appartiennent à leurs éditeurs ; Blackwire s&apos;en inspire sans prétendre à une certification ni à un partenariat.

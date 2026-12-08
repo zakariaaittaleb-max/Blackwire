@@ -133,7 +133,7 @@ function radarHtml(p: LeadPayload, r: RadarSummary): string {
     .join("");
   return `
   <div style="font-family:Arial,sans-serif;color:#16171A;max-width:640px">
-    <h2 style="margin:0 0 4px">Nouveau Radar Digital — à rappeler sous 48 h</h2>
+    <h2 style="margin:0 0 4px">Nouveau Radar Digital : à rappeler sous 48 h</h2>
     <p style="margin:0 0 16px;color:#666">Score global <strong style="color:#16171A">${Math.round(r.globalScore)}/100</strong> · niveau ${r.globalLevel} (${e(r.globalLevelName)})</p>
     <table style="border-collapse:collapse;margin-bottom:16px">
       ${row("Nom", `<strong>${e(p.name)}</strong>`)}
@@ -170,7 +170,7 @@ export function renderEmail(p: LeadPayload): { fromName: string; subject: string
   if (p.source === "radar" && p.radar) {
     return {
       fromName: "Radar Digital Blackwire",
-      subject: `[Radar Digital] ${p.name} — ${Math.round(p.radar.globalScore)}/100 — à rappeler`,
+      subject: `[Radar Digital] ${p.name} | ${Math.round(p.radar.globalScore)}/100 | à rappeler`,
       html: radarHtml(p, p.radar),
     };
   }
@@ -205,7 +205,7 @@ export function toOdooLead(p: LeadPayload, html: string): OdooLeadInput {
     const cabling = (p.radar.answers.find((a) => a.id === "INF2")?.level ?? 5) <= 2;
     return {
       ...base,
-      title: `Radar Digital — ${p.name} — ${score}/100`,
+      title: `Radar Digital | ${p.name} | ${score}/100`,
       team: infra ? "Intégration IT/OT" : "Formation & Conseil",
       source: "Radar Digital Blackwire",
       tags: [
@@ -221,7 +221,7 @@ export function toOdooLead(p: LeadPayload, html: string): OdooLeadInput {
   const { team, tags } = contactRouting(p.subject ?? "");
   return {
     ...base,
-    title: `Site web — ${p.subject} — ${p.name}`,
+    title: `Site web | ${p.subject} | ${p.name}`,
     team,
     source: "Site web - Formulaire de contact",
     tags: ["Source : Inbound", ...tags],

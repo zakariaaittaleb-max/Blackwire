@@ -13,11 +13,11 @@ const geistSans = Geist({
 export const metadata: Metadata = {
   metadataBase: new URL(company.url),
   title: {
-    default: "Blackwire — Radar Digital : mesurez votre maturité digitale et IA",
+    default: "Blackwire | Radar Digital : mesurez votre maturité digitale et IA",
     template: "%s · Blackwire",
   },
   description:
-    "En 5 minutes, le Radar Digital Blackwire évalue votre organisation sur 5 axes — digitalisation, infrastructure et ERP, données, automatisation et IA, compétences — et un consultant vous rappelle sous 48 h. Visio ou présentiel partout au Maroc.",
+    "En 5 minutes, le Radar Digital Blackwire évalue votre organisation sur 5 axes (digitalisation, infrastructure et ERP, données, automatisation et IA, compétences) et un consultant vous rappelle sous 48 h. Visio ou présentiel partout au Maroc.",
   openGraph: {
     type: "website",
     locale: "fr_MA",

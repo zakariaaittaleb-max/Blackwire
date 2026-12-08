@@ -21,11 +21,11 @@ const FAQ = [
   },
   {
     q: "Le rendez-vous peut-il se faire en présentiel ?",
-    a: "Oui, partout au Maroc — Casablanca, Rabat, Marrakech, Tanger et ailleurs. Vous choisissez en fin de questionnaire : visio, présentiel ou indifférent. Un consultant vous rappelle sous 48 heures pour fixer le créneau.",
+    a: "Oui, partout au Maroc : Casablanca, Rabat, Marrakech, Tanger et ailleurs. Vous choisissez en fin de questionnaire : visio, présentiel ou indifférent. Un consultant vous rappelle sous 48 heures pour fixer le créneau.",
   },
   {
     q: "Faut-il tout remplacer d'un coup ?",
-    a: "Non, et c'est rarement une bonne idée. On commence par le point qui fait le plus mal — c'est justement ce que fait ressortir la feuille de route du radar — puis on étend. Les outils existants qui fonctionnent restent en place et sont connectés plutôt que jetés.",
+    a: "Non, et c'est rarement une bonne idée. On commence par le point qui fait le plus mal, c'est justement ce que fait ressortir la feuille de route du radar, puis on étend. Les outils existants qui fonctionnent restent en place et sont connectés plutôt que jetés.",
   },
   {
     q: "Travaillez-vous avec les petites structures et les professions libérales ?",

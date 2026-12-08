@@ -73,7 +73,7 @@ export default function PolitiqueConfidentialite() {
           Vous disposez d&apos;un droit d&apos;accès, de rectification et d&apos;opposition au traitement de vos données (articles 7, 8 et 9 de la loi 09-08), ainsi que du droit de retirer votre consentement à tout moment. Pour les exercer, écrivez à <a href={`mailto:${company.email}`}>{company.email}</a> en précisant votre demande ; nous y répondons dans les meilleurs délais.
         </p>
         <p>
-          Vous pouvez également adresser une réclamation à la Commission nationale de contrôle de la protection des données à caractère personnel (CNDP) —{" "}
+          Vous pouvez également adresser une réclamation à la Commission nationale de contrôle de la protection des données à caractère personnel (CNDP) :{" "}
           <a href="https://www.cndp.ma" target="_blank" rel="noopener noreferrer">
             www.cndp.ma
           </a>

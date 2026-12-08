@@ -150,7 +150,7 @@ function TopBar({ step, dark, answered }: { step: Step; dark: boolean; answered:
   return (
     <header className="sticky top-0 z-40 backdrop-blur-md" style={{ background: dark ? "rgba(11,12,14,0.78)" : "rgba(247,245,240,0.85)", borderBottom: `1px solid ${dark ? "rgba(255,255,255,0.06)" : C.line}` }}>
       <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-        <Link href="/" aria-label="Blackwire — accueil" className="hover:opacity-80 transition-opacity">
+        <Link href="/" aria-label="Blackwire, retour à l'accueil" className="hover:opacity-80 transition-opacity">
           <BrandLogo />
         </Link>
         <div className="flex items-center gap-3 text-[13px]" style={{ color: dark ? "rgba(245,243,238,0.65)" : C.muted }}>
@@ -215,7 +215,7 @@ function Intro({ onStart, resume }: { onStart: () => void; resume: boolean }) {
               Où en est votre organisation face au digital et à l&apos;IA&nbsp;?
             </h1>
             <p className="mt-6 text-[17px] leading-relaxed max-w-xl" style={{ color: "rgba(245,243,238,0.72)" }}>
-              {QUESTIONS.length} questions, environ 5 minutes. Vous obtenez votre radar de maturité sur {AXES.length} axes, un score sur 100, une feuille de route priorisée — et un consultant vous rappelle sous 48&nbsp;h pour en parler.
+              {QUESTIONS.length} questions, environ 5 minutes. Vous obtenez votre radar de maturité sur {AXES.length} axes, un score sur 100, une feuille de route priorisée. Un consultant vous rappelle sous 48&nbsp;h pour en parler.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-5">
               <PrimaryButton onClick={onStart}>{resume ? "Reprendre le diagnostic" : "Démarrer le diagnostic"}</PrimaryButton>
@@ -946,7 +946,7 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
               <ul className="list-disc pl-5 space-y-1">
                 {REFERENCES.map((r) => (
                   <li key={r.id}>
-                    <strong style={{ color: C.ink }}>{r.name}</strong> — {r.publisher}. {r.scope}
+                    <strong style={{ color: C.ink }}>{r.name}</strong>, {r.publisher}. {r.scope}
                   </li>
                 ))}
               </ul>

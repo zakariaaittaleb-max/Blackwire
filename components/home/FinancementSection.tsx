@@ -21,7 +21,7 @@ export default function FinancementSection() {
           <p className="mt-4 text-[16px] leading-relaxed" style={{ color: C.onNightMuted }}>
             Les entreprises qui cotisent à la taxe de formation professionnelle peuvent faire financer la montée en compétences de leurs équipes.
           </p>
-          <Link href="/contact" className="mt-7 inline-flex items-center gap-2 text-[15px] font-semibold hover:underline underline-offset-4" style={{ color: C.gold }}>
+          <Link href="/contact" className="mt-5 inline-flex items-center min-h-11 gap-2 text-[15px] font-semibold hover:underline underline-offset-4" style={{ color: C.gold }}>
             Vérifier mon éligibilité →
           </Link>
         </Reveal>

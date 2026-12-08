@@ -32,7 +32,7 @@ export default function SiteFooter() {
               {/* Engineering Systems label without border */}
               <div className="inline-flex items-center gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#EFBF04]" />
-                <span className="text-[11px] font-mono tracking-[0.16em] uppercase text-white/60">
+                <span className="text-[12px] font-mono tracking-[0.16em] uppercase text-white/60">
                   Radar Digital · Audit · IA
                 </span>
               </div>
@@ -49,16 +49,16 @@ export default function SiteFooter() {
 
             {/* Column 2: Internal Navigation Links */}
             <div className="lg:col-span-2 space-y-4">
-              <span className="text-[11px] font-mono tracking-[0.2em] text-neutral-400 uppercase block mb-6">
+              <span className="text-[12px] font-mono tracking-[0.2em] text-neutral-400 uppercase block mb-3">
                 Navigation
               </span>
-              <ul className="space-y-3.5">
+              <ul className="space-y-1">
                 {navLinks.map((item) => (
                   <li key={item.id}>
                     <button
                       type="button"
                       onClick={() => scrollToSection(item.id)}
-                      className="group flex items-center gap-2 text-[14px] text-neutral-400 hover:text-white transition-colors duration-200 cursor-pointer bg-transparent border-0 p-0 text-left"
+                      className="group flex items-center min-h-11 gap-2 text-[14px] text-neutral-400 hover:text-white transition-colors duration-200 cursor-pointer bg-transparent border-0 p-0 text-left min-h-11"
                     >
                       <span className="w-1 h-1 rounded-full bg-[#EFBF04] opacity-0 group-hover:opacity-100 transition-opacity duration-200 shrink-0" />
                       <span>{item.label}</span>
@@ -70,14 +70,14 @@ export default function SiteFooter() {
 
             {/* Column 3: Direct Contact Details */}
             <div className="lg:col-span-3 space-y-4">
-              <span className="text-[11px] font-mono tracking-[0.2em] text-neutral-400 uppercase block mb-6">
+              <span className="text-[12px] font-mono tracking-[0.2em] text-neutral-400 uppercase block mb-3">
                 Contact
               </span>
-              <ul className="space-y-3.5">
+              <ul className="space-y-1">
                 <li>
                   <Link
                     href="/radar"
-                    className="group inline-flex items-center gap-2 text-[14px] text-white hover:text-[#EFBF04] transition-all duration-200 hover:translate-x-1.5 font-medium"
+                    className="group inline-flex items-center min-h-11 gap-2 text-[14px] text-white hover:text-[#EFBF04] transition-all duration-200 hover:translate-x-1.5 font-medium"
                   >
                     <span>Faire mon Radar Digital</span>
                     <span className="transition-transform duration-200 group-hover:translate-x-1 text-[#EFBF04]">→</span>
@@ -86,7 +86,7 @@ export default function SiteFooter() {
                 <li>
                   <a
                     href={`mailto:${company.email}`}
-                    className="group flex items-center gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5"
+                    className="group flex items-center min-h-11 gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5"
                   >
                     <span className="w-1 h-1 rounded-full bg-white/40 group-hover:bg-[#EFBF04] transition-colors" />
                     <span>{company.email}</span>
@@ -95,7 +95,7 @@ export default function SiteFooter() {
                 <li>
                   <a
                     href={`tel:${company.phone.e164}`}
-                    className="group flex items-center gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5 font-mono text-[13px]"
+                    className="group flex items-center min-h-11 gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5 font-mono text-[13px]"
                   >
                     <span className="w-1 h-1 rounded-full bg-white/40 group-hover:bg-[#EFBF04] transition-colors" />
                     <span>{company.phone.display}</span>
@@ -106,13 +106,13 @@ export default function SiteFooter() {
                     href={whatsappUrl()}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex items-center gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5"
+                    className="group flex items-center min-h-11 gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5"
                   >
                     <span className="w-1 h-1 rounded-full bg-white/40 group-hover:bg-[#25D366] transition-colors" />
                     <span>WhatsApp</span>
                   </a>
                 </li>
-                <li className="pt-2">
+                <li className="pt-3">
                   <span className="text-[14px] text-neutral-400 font-light block">
                     {company.legal.city} · RDV {company.presence.summary}
                   </span>
@@ -122,14 +122,14 @@ export default function SiteFooter() {
 
             {/* Column 4: Compliance Links */}
             <div className="lg:col-span-2 space-y-4">
-              <span className="text-[11px] font-mono tracking-[0.2em] text-neutral-400 uppercase block mb-6">
+              <span className="text-[12px] font-mono tracking-[0.2em] text-neutral-400 uppercase block mb-3">
                 Légal
               </span>
-              <ul className="space-y-3.5">
+              <ul className="space-y-1">
                 <li>
                   <Link
                     href="/mentions-legales"
-                    className="group flex items-center gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5"
+                    className="group flex items-center min-h-11 gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5"
                   >
                     <span className="w-1 h-1 rounded-full bg-white/40 group-hover:bg-[#EFBF04] transition-colors" />
                     <span>Mentions légales</span>
@@ -138,7 +138,7 @@ export default function SiteFooter() {
                 <li>
                   <Link
                     href="/politique-confidentialite"
-                    className="group flex items-center gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5"
+                    className="group flex items-center min-h-11 gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5"
                   >
                     <span className="w-1 h-1 rounded-full bg-white/40 group-hover:bg-[#EFBF04] transition-colors" />
                     <span>Confidentialité</span>
@@ -211,12 +211,12 @@ export default function SiteFooter() {
             </div>
 
             {/* Secondary links */}
-            <div className="flex items-center gap-4 text-[11px]">
-              <Link href="/mentions-legales" className="hover:text-white transition-colors">
+            <div className="flex items-center gap-2 text-[12px]">
+              <Link href="/mentions-legales" className="inline-flex items-center min-h-11 px-2 hover:text-white transition-colors">
                 Mentions légales
               </Link>
               <span className="text-neutral-700">·</span>
-              <Link href="/politique-confidentialite" className="hover:text-white transition-colors">
+              <Link href="/politique-confidentialite" className="inline-flex items-center min-h-11 px-2 hover:text-white transition-colors">
                 Confidentialité
               </Link>
             </div>

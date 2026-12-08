@@ -63,7 +63,7 @@ export const REFERENCES: Reference[] = [
   {
     id: "eu-dma",
     name: "EU Digital Maturity Assessment (DMA)",
-    publisher: "Commission européenne — Joint Research Centre / réseau EDIH",
+    publisher: "Commission européenne, Joint Research Centre / réseau EDIH",
     scope: "Stratégie digitale, préparation numérique, données, automatisation et IA, dimension humaine.",
   },
   {
@@ -75,13 +75,13 @@ export const REFERENCES: Reference[] = [
   {
     id: "digcomp",
     name: "DigComp 2.2",
-    publisher: "Commission européenne — Joint Research Centre",
+    publisher: "Commission européenne, Joint Research Centre",
     scope: "Compétences numériques : information et données, collaboration, sécurité, résolution de problèmes.",
   },
   {
     id: "eurostat-dii",
     name: "Digital Intensity Index (DII)",
-    publisher: "Eurostat — enquête TIC dans les entreprises, Décennie numérique 2030",
+    publisher: "Eurostat, enquête TIC dans les entreprises, Décennie numérique 2030",
     scope: "Adoption des technologies : ERP, services cloud, connexion haut débit, sécurité TIC.",
   },
   {
@@ -92,19 +92,19 @@ export const REFERENCES: Reference[] = [
   },
   {
     id: "iso-27001",
-    name: "ISO/IEC 27001:2022 — annexe A",
+    name: "ISO/IEC 27001:2022, annexe A",
     publisher: "ISO / IEC",
     scope: "Mesures technologiques : sauvegarde, redondance, journalisation, surveillance, sécurité des réseaux.",
   },
   {
     id: "dnssi",
     name: "DNSSI",
-    publisher: "DGSSI — Direction générale de la sécurité des systèmes d'information (Maroc)",
+    publisher: "DGSSI, Direction générale de la sécurité des systèmes d'information (Maroc)",
     scope: "Directive nationale de la sécurité des systèmes d'information.",
   },
   {
     id: "cmmi",
-    name: "CMMI — échelle de maturité",
+    name: "CMMI, échelle de maturité",
     publisher: "ISACA / CMMI Institute",
     scope: "Échelle à 5 niveaux : Initial, Géré, Défini, Mesuré, Optimisé.",
   },
@@ -175,7 +175,7 @@ export const QUESTIONS: Question[] = [
       "La feuille de route est suivie avec des indicateurs et revue régulièrement.",
       "Le digital est au cœur de la stratégie et fait évoluer le modèle d'affaires.",
     ],
-    source: "EU DMA — Dim. 1 : Stratégie digitale de l'entreprise",
+    source: "EU DMA, Dim. 1 : Stratégie digitale de l'entreprise",
     action: {
       title: "Formaliser une feuille de route digitale",
       detail: "Prioriser 3 à 5 chantiers sur 12 mois, avec un budget, un responsable et des indicateurs de succès.",
@@ -195,7 +195,7 @@ export const QUESTIONS: Question[] = [
       "Factures structurées, paiement en ligne et rapprochement bancaire automatisé.",
       "Échanges de bout en bout automatisés (EDI, API bancaires), reliés à l'outil de gestion.",
     ],
-    source: "EU DMA — Dim. 2 : Préparation numérique (e-administration, e-commerce)",
+    source: "EU DMA, Dim. 2 : Préparation numérique (e-administration, e-commerce)",
     action: {
       title: "Généraliser les échanges électroniques",
       detail: "Télédéclarations, virements et factures électroniques, puis rapprochement bancaire automatique dans votre outil de gestion.",
@@ -215,7 +215,7 @@ export const QUESTIONS: Question[] = [
       "Quasi zéro papier : signature électronique et archivage numérique.",
       "Processus 100 % numériques, mesurés et améliorés en continu.",
     ],
-    source: "EU DMA — Dim. 2 : Préparation numérique",
+    source: "EU DMA, Dim. 2 : Préparation numérique",
     action: {
       title: "Dématérialiser un premier processus critique",
       detail: "Commencer par le circuit le plus chronophage (facturation, dossiers, validations) : formulaires, signature électronique, archivage.",
@@ -235,7 +235,7 @@ export const QUESTIONS: Question[] = [
       "Parcours complet en ligne : paiement, suivi, espace client.",
       "Expérience omnicanale personnalisée grâce aux données clients.",
     ],
-    source: "EU DMA — Dim. 2 : Préparation numérique",
+    source: "EU DMA, Dim. 2 : Préparation numérique",
     action: {
       title: "Ouvrir un parcours client en ligne",
       detail: "Prise de rendez-vous, devis ou commande en ligne, reliés à votre outil de gestion pour éviter les ressaisies.",
@@ -257,7 +257,7 @@ export const QUESTIONS: Question[] = [
       "L'ERP est intégré aux autres outils, partage une base commune et reste à jour.",
       "Plateforme unifiée, paramétrée, maintenue et optimisée en continu.",
     ],
-    source: "Eurostat DII — usage d'un ERP ; EU DMA — Dim. 2 : Préparation numérique",
+    source: "Eurostat DII, usage d'un ERP ; EU DMA, Dim. 2 : Préparation numérique",
     action: {
       title: "Déployer ou consolider un ERP",
       detail: "Choisir un ERP adapté à votre taille (conforme DGI), reprendre les données existantes et y raccorder ventes, achats, stocks et comptabilité.",
@@ -277,7 +277,7 @@ export const QUESTIONS: Question[] = [
       "Câblage recetté par des mesures, plans à jour, réseau segmenté et lien internet de secours.",
       "Réseau redondant, supervisé et dimensionné pour la suite (IoT, vidéosurveillance, OT).",
     ],
-    source: "ISO/IEC 11801-1 — Câblage générique structuré ; Eurostat DII — connexion haut débit",
+    source: "ISO/IEC 11801-1, Câblage générique structuré ; Eurostat DII, connexion haut débit",
     action: {
       title: "Remettre à niveau le câblage et le réseau",
       detail: "Auditer l'existant, poser un câblage structuré conforme ISO/IEC 11801, étiqueter la baie, segmenter le réseau et ajouter un lien de secours.",
@@ -297,7 +297,7 @@ export const QUESTIONS: Question[] = [
       "Règle 3-2-1 appliquée, restaurations testées, durées d'interruption tolérables définies.",
       "Architecture cloud ou hybride résiliente, plan de reprise d'activité testé chaque année.",
     ],
-    source: "ISO/IEC 27001:2022 — A.8.13 Sauvegarde, A.8.14 Redondance ; Eurostat DII — services cloud",
+    source: "ISO/IEC 27001:2022, A.8.13 Sauvegarde, A.8.14 Redondance ; Eurostat DII, services cloud",
     action: {
       title: "Sécuriser les sauvegardes et la continuité",
       detail: "Automatiser les sauvegardes avec une copie hors site, tester une restauration complète et écrire un plan de reprise d'activité.",
@@ -317,7 +317,7 @@ export const QUESTIONS: Question[] = [
       "Inventaire du parc, journaux centralisés et alertes, correctifs suivis selon un calendrier.",
       "Supervision continue (SOC ou service managé), tests d'intrusion, amélioration continue.",
     ],
-    source: "ISO/IEC 27001:2022 — A.8.15 Journalisation, A.8.16 Surveillance, A.8.20 Sécurité des réseaux ; DNSSI (DGSSI)",
+    source: "ISO/IEC 27001:2022, A.8.15 Journalisation, A.8.16 Surveillance, A.8.20 Sécurité des réseaux ; DNSSI (DGSSI)",
     action: {
       title: "Protéger et superviser l'infrastructure",
       detail: "Installer un pare-feu professionnel, inventorier le parc, planifier les correctifs et centraliser les alertes de sécurité.",
@@ -339,7 +339,7 @@ export const QUESTIONS: Question[] = [
       "Des règles documentées (accès, conservation, conformité loi 09-08) sont appliquées.",
       "Gouvernance pilotée, auditée et reliée à la stratégie.",
     ],
-    source: "DAMA-DMBOK 2 — Gouvernance des données ; EU DMA — Dim. 4",
+    source: "DAMA-DMBOK 2, Gouvernance des données ; EU DMA, Dim. 4",
     action: {
       title: "Nommer des responsables de données",
       detail: "Désigner un responsable par domaine (clients, produits, finances), et écrire les règles d'accès et de conservation (loi 09-08).",
@@ -359,7 +359,7 @@ export const QUESTIONS: Question[] = [
       "Qualité mesurée par des indicateurs, avec un processus de correction.",
       "Qualité garantie dès la saisie : contrôles automatiques, référentiels uniques.",
     ],
-    source: "DAMA-DMBOK 2 — Qualité des données",
+    source: "DAMA-DMBOK 2, Qualité des données",
     action: {
       title: "Fiabiliser les données critiques",
       detail: "Dédoublonner les bases clients et produits, imposer des champs obligatoires et des listes de valeurs à la saisie.",
@@ -379,7 +379,7 @@ export const QUESTIONS: Question[] = [
       "Flux majoritairement automatisés (API, connecteurs) et surveillés.",
       "Architecture de données intégrée, en temps réel et documentée.",
     ],
-    source: "DAMA-DMBOK 2 — Intégration et interopérabilité",
+    source: "DAMA-DMBOK 2, Intégration et interopérabilité",
     action: {
       title: "Connecter les outils entre eux",
       detail: "Cartographier les ressaisies, puis les remplacer par des connecteurs ou des API, en commençant par les flux les plus fréquents.",
@@ -399,7 +399,7 @@ export const QUESTIONS: Question[] = [
       "Tableaux de bord automatisés, partagés et utilisés en réunion.",
       "Analyses prédictives qui orientent les décisions.",
     ],
-    source: "DAMA-DMBOK 2 — Business intelligence ; EU DMA — Dim. 4",
+    source: "DAMA-DMBOK 2, Business intelligence ; EU DMA, Dim. 4",
     action: {
       title: "Mettre en place un tableau de bord de pilotage",
       detail: "Définir 5 à 8 indicateurs clés et les alimenter automatiquement depuis vos outils, avec une revue mensuelle.",
@@ -421,7 +421,7 @@ export const QUESTIONS: Question[] = [
       "Automatisation étendue et supervisée (no-code, RPA, intégrations).",
       "Processus automatisés de bout en bout, optimisés en continu.",
     ],
-    source: "EU DMA — Dim. 5 : Automatisation et intelligence artificielle",
+    source: "EU DMA, Dim. 5 : Automatisation et intelligence artificielle",
     action: {
       title: "Automatiser trois tâches répétitives",
       detail: "Identifier les tâches les plus fréquentes (relances, saisies, notifications) et les automatiser avec des workflows supervisés.",
@@ -441,7 +441,7 @@ export const QUESTIONS: Question[] = [
       "Usages identifiés par métier, avec des outils validés et partagés.",
       "L'IA est un réflexe dans tous les métiers, avec des gains mesurés.",
     ],
-    source: "EU DMA — Dim. 5 : Automatisation et intelligence artificielle",
+    source: "EU DMA, Dim. 5 : Automatisation et intelligence artificielle",
     action: {
       title: "Déployer un assistant IA encadré",
       detail: "Fournir un outil d'IA professionnel (données protégées) et documenter 5 cas d'usage par métier.",
@@ -461,7 +461,7 @@ export const QUESTIONS: Question[] = [
       "Plusieurs cas d'usage en production, avec un retour sur investissement suivi.",
       "Un portefeuille de cas d'usage IA géré, reliant données et processus.",
     ],
-    source: "EU DMA — Dim. 5 : Automatisation et intelligence artificielle",
+    source: "EU DMA, Dim. 5 : Automatisation et intelligence artificielle",
     action: {
       title: "Lancer un premier cas d'usage IA en production",
       detail: "Choisir un cas à fort volume et faible risque (tri de documents, réponses types, extraction de données) et mesurer le gain de temps.",
@@ -481,7 +481,7 @@ export const QUESTIONS: Question[] = [
       "La charte est appliquée, avec revue humaine des résultats critiques et suivi des risques.",
       "Gouvernance IA complète : inventaire, évaluation des risques, audits.",
     ],
-    source: "EU DMA — Dim. 3 & 5 : digitalisation centrée sur l'humain, IA",
+    source: "EU DMA, Dim. 3 & 5 : digitalisation centrée sur l'humain, IA",
     action: {
       title: "Rédiger une charte d'usage de l'IA",
       detail: "Préciser les données autorisées, les outils validés et les cas où une vérification humaine est obligatoire.",
@@ -503,7 +503,7 @@ export const QUESTIONS: Question[] = [
       "Tout le monde collabore efficacement en ligne ; des référents aident les autres.",
       "L'équipe adopte et optimise elle-même de nouveaux outils.",
     ],
-    source: "DigComp 2.2 — Domaine 2 : Communication et collaboration",
+    source: "DigComp 2.2, Domaine 2 : Communication et collaboration",
     action: {
       title: "Désigner des référents digitaux",
       detail: "Former un référent par équipe, qui accompagne ses collègues sur les outils collaboratifs du quotidien.",
@@ -523,7 +523,7 @@ export const QUESTIONS: Question[] = [
       "La majorité sait chercher, évaluer et utiliser des données.",
       "Culture data généralisée : chacun argumente avec des données.",
     ],
-    source: "DigComp 2.2 — Domaine 1 : Maîtrise de l'information et des données",
+    source: "DigComp 2.2, Domaine 1 : Maîtrise de l'information et des données",
     action: {
       title: "Former les managers à la lecture des données",
       detail: "Ateliers pratiques sur vos propres tableaux de bord : lire un indicateur, détecter une anomalie, décider.",
@@ -543,7 +543,7 @@ export const QUESTIONS: Question[] = [
       "Formations régulières, tests d'hameçonnage, règles appliquées.",
       "Culture de sécurité ancrée, mesurée et améliorée.",
     ],
-    source: "DigComp 2.2 — Domaine 4 : Sécurité",
+    source: "DigComp 2.2, Domaine 4 : Sécurité",
     action: {
       title: "Sécuriser les accès et sensibiliser l'équipe",
       detail: "Activer la double authentification partout, utiliser un gestionnaire de mots de passe et organiser une session anti-hameçonnage.",
@@ -563,7 +563,7 @@ export const QUESTIONS: Question[] = [
       "Des parcours par métier incluant l'IA (formulation des demandes, esprit critique, vérification).",
       "Apprentissage continu : l'équipe sait collaborer avec l'IA (intelligence hybride).",
     ],
-    source: "DigComp 2.2 — Domaine 5 : Résolution de problèmes ; EU DMA — Dim. 3",
+    source: "DigComp 2.2, Domaine 5 : Résolution de problèmes ; EU DMA, Dim. 3",
     action: {
       title: "Lancer un parcours « intelligence hybride »",
       detail: "Former chaque métier à travailler avec l'IA : bien formuler une demande, vérifier, garder le jugement humain.",

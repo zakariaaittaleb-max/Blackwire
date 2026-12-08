@@ -43,20 +43,20 @@ export default function SiteHeader() {
       }}
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-6">
-        <Link href="/" aria-label="Blackwire — accueil" className="hover:opacity-85 transition-opacity">
+        <Link href="/" aria-label="Blackwire, retour à l'accueil" className="py-1 hover:opacity-85 transition-opacity">
           <BrandLogo markClassName="w-8 h-8 sm:w-9 sm:h-9" textClassName="text-lg sm:text-xl" />
         </Link>
 
         <nav className="hidden lg:flex items-center gap-8" aria-label="Navigation principale">
           {NAV.map((item) => (
-            <button key={item.id} type="button" onClick={() => go(item.id)} className="text-[14px] cursor-pointer transition-colors hover:text-white" style={{ color: C.onNightMuted }}>
+            <button key={item.id} type="button" onClick={() => go(item.id)} className="text-[14px] py-3 cursor-pointer transition-colors hover:text-white" style={{ color: C.onNightMuted }}>
               {item.label}
             </button>
           ))}
         </nav>
 
         <div className="flex items-center gap-3">
-          <Link href="/contact" className="hidden md:inline text-[14px] transition-colors hover:text-white" style={{ color: C.onNightMuted }}>
+          <Link href="/contact" className="hidden md:inline-block py-3 text-[14px] transition-colors hover:text-white" style={{ color: C.onNightMuted }}>
             Contact
           </Link>
           <Link
@@ -71,7 +71,7 @@ export default function SiteHeader() {
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
-            className="lg:hidden w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+            className="lg:hidden w-11 h-11 -mr-1.5 rounded-full flex items-center justify-center cursor-pointer"
             style={{ border: "1px solid rgba(245,243,238,0.16)" }}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden>
@@ -97,7 +97,7 @@ export default function SiteHeader() {
                   {item.label}
                 </button>
               ))}
-              <Link href="/contact" className="py-3 text-[16px]" onClick={() => setOpen(false)}>
+              <Link href="/contact" className="py-3 text-[16px] min-h-12 flex items-center" onClick={() => setOpen(false)}>
                 Contact
               </Link>
               <Link href="/radar" className="mt-3 text-center rounded-full font-semibold px-5 py-3.5" style={{ background: C.gold, color: "#000" }}>

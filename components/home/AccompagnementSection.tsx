@@ -50,7 +50,7 @@ const CASES = [
   {
     tag: "Multisite",
     title: "Des sites enfin reliés et sécurisés",
-    before: "Chaque site avait ses serveurs et ses sauvegardes — quand elles existaient. Aucun plan de reprise.",
+    before: "Chaque site avait ses serveurs et ses sauvegardes, quand elles existaient. Aucun plan de reprise.",
     result: "Disponibilité stabilisée, sauvegardes testées et pas seulement planifiées.",
   },
 ];
@@ -67,10 +67,10 @@ export default function AccompagnementSection() {
           </p>
         </Reveal>
 
-        <div className="mt-14 grid md:grid-cols-2 xl:grid-cols-4 gap-5 relative">
+        <div className="mt-10 sm:mt-14 grid md:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5 relative">
           {STEPS.map((s, i) => (
             <Reveal key={s.name} delay={i * 0.08}>
-              <article className="h-full rounded-2xl p-7 sm:p-8 flex flex-col" style={{ background: i === 0 ? C.night : C.paper, color: i === 0 ? C.onNight : C.ink, border: `1px solid ${i === 0 ? C.night : C.line}` }}>
+              <article className="h-full rounded-2xl p-6 sm:p-8 flex flex-col" style={{ background: i === 0 ? C.night : C.paper, color: i === 0 ? C.onNight : C.ink, border: `1px solid ${i === 0 ? C.night : C.line}` }}>
                 <div className="flex items-center gap-3">
                   <span className="text-[13px] font-semibold" style={{ color: i === 0 ? C.gold : C.goldDeep }}>
                     {s.step}
@@ -84,7 +84,7 @@ export default function AccompagnementSection() {
                 <p className="mt-3 text-[15px] leading-relaxed" style={{ color: i === 0 ? C.onNightMuted : C.muted }}>
                   {s.text}
                 </p>
-                <ul className="mt-6 space-y-2.5 text-[14px]">
+                <ul className="mt-5 sm:mt-6 space-y-2.5 text-[14px]">
                   {s.items.map((it) => (
                     <li key={it} className="flex items-start gap-2.5">
                       <span className="mt-[7px] w-1.5 h-1.5 rounded-full shrink-0" style={{ background: C.gold }} />
@@ -93,7 +93,7 @@ export default function AccompagnementSection() {
                   ))}
                 </ul>
                 {i === 0 && (
-                  <Link href="/radar" className="mt-8 inline-flex items-center gap-2 text-[14px] font-semibold hover:underline underline-offset-4" style={{ color: C.gold }}>
+                  <Link href="/radar" className="mt-6 sm:mt-8 inline-flex items-center min-h-11 gap-2 text-[14px] font-semibold hover:underline underline-offset-4" style={{ color: C.gold }}>
                     Commencer par le radar →
                   </Link>
                 )}
@@ -102,13 +102,16 @@ export default function AccompagnementSection() {
           ))}
         </div>
 
-        <Reveal className="mt-24">
+        <Reveal className="mt-16 sm:mt-24">
           <h3 className="text-[26px] sm:text-[30px] font-bold tracking-[-0.03em]">Ils sont passés à l&apos;action</h3>
         </Reveal>
-        <div className="mt-8 grid md:grid-cols-3 gap-5">
+        <p className="mt-2 text-[13px] md:hidden" style={{ color: C.muted }}>
+          Faites défiler pour voir les {CASES.length} cas.
+        </p>
+        <div className="mt-6 md:mt-8 -mx-5 px-5 sm:-mx-8 sm:px-8 md:mx-0 md:px-0 flex md:grid md:grid-cols-3 gap-4 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory scroll-px-5 pb-2 md:pb-0 [scrollbar-width:none]">
           {CASES.map((c, i) => (
-            <Reveal key={c.title} delay={i * 0.08}>
-              <article className="h-full rounded-2xl p-7" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
+            <Reveal key={c.title} delay={i * 0.08} className="shrink-0 w-[85%] sm:w-[60%] md:w-auto snap-start">
+              <article className="h-full rounded-2xl p-6 sm:p-7" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
                 <span className="text-[12px] font-semibold rounded-full px-3 py-1" style={{ background: C.ivory, color: C.muted }}>
                   {c.tag}
                 </span>
