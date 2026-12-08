@@ -13,13 +13,20 @@ const STEPS = [
   },
   {
     step: "Étape 2",
-    name: "Automatisation & intégration IA",
-    lead: "La mise en œuvre.",
-    text: "Nous connectons vos outils, automatisons les tâches répétitives et mettons l'IA en production, avec un encadrement clair.",
-    items: ["ERP et outils de gestion, conformes DGI", "Connecteurs, API et consolidation des données", "Automatisation des tâches répétitives", "Intégration de l'IA dans les processus existants"],
+    name: "Infrastructure & ERP",
+    lead: "Un socle fiable.",
+    text: "Nous déployons les fondations : ERP, câblage structuré, réseau, hébergement et sécurité, documentés et dimensionnés pour la suite.",
+    items: ["ERP et outils de gestion, conformes DGI", "Câblage structuré et courants faibles (ISO/IEC 11801)", "Réseau, Wi-Fi professionnel et sites reliés", "Sauvegardes, plan de reprise et sécurité"],
   },
   {
     step: "Étape 3",
+    name: "Automatisation & intégration IA",
+    lead: "La mise en œuvre.",
+    text: "Nous connectons vos outils, automatisons les tâches répétitives et mettons l'IA en production, avec un encadrement clair.",
+    items: ["Connecteurs, API et consolidation des données", "Automatisation des tâches répétitives", "Dématérialisation et échanges électroniques", "Intégration de l'IA dans les processus existants"],
+  },
+  {
+    step: "Étape 4",
     name: "Formation à l'intelligence hybride",
     lead: "L'autonomie de vos équipes.",
     text: "Un outil que personne ne maîtrise ne sert à rien. Vos équipes apprennent à travailler avec l'IA et les données, en gardant le jugement humain au centre.",
@@ -54,13 +61,13 @@ export default function AccompagnementSection() {
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <Reveal className="max-w-2xl">
           <Eyebrow>Après le radar</Eyebrow>
-          <SectionTitle>Un parcours en trois étapes, adapté à vos résultats.</SectionTitle>
+          <SectionTitle>Un parcours en quatre étapes, adapté à vos résultats.</SectionTitle>
           <p className="mt-5 text-[17px] leading-relaxed" style={{ color: C.muted }}>
             Le radar indique par où commencer. Vous n&apos;achetez que l&apos;étape dont vous avez besoin.
           </p>
         </Reveal>
 
-        <div className="mt-14 grid lg:grid-cols-3 gap-5 relative">
+        <div className="mt-14 grid md:grid-cols-2 xl:grid-cols-4 gap-5 relative">
           {STEPS.map((s, i) => (
             <Reveal key={s.name} delay={i * 0.08}>
               <article className="h-full rounded-2xl p-7 sm:p-8 flex flex-col" style={{ background: i === 0 ? C.night : C.paper, color: i === 0 ? C.onNight : C.ink, border: `1px solid ${i === 0 ? C.night : C.line}` }}>

@@ -145,16 +145,19 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
     doc.roundedRect(M, y, W - 2 * M, 2.6, 1.3, 1.3, "F");
     fill(GOLD);
     doc.roundedRect(M, y, Math.max(2.6, ((W - 2 * M) * a.score) / 100), 2.6, 1.3, 1.3, "F");
-    y += 7;
+    y += 6.5;
+    // Critères sur deux colonnes, pour que les 5 axes tiennent sur la page.
     font("normal", 8.5);
-    for (const c of a.criteria) {
+    const colW = (W - 2 * M) / 2;
+    a.criteria.forEach((c, k) => {
+      const x = M + (k % 2) * colW;
+      const yy = y + Math.floor(k / 2) * 4.4;
       color(INK);
-      doc.text(t(c.criterion), M + 3, y);
+      doc.text(t(c.criterion), x + 3, yy);
       color(MUTED);
-      doc.text(t(`niveau ${c.level}/5`), W - M, y, { align: "right" });
-      y += 4.6;
-    }
-    y += 4;
+      doc.text(t(`niveau ${c.level}/5`), x + colW - (k % 2 === 0 ? 6 : 0), yy, { align: "right" });
+    });
+    y += Math.ceil(a.criteria.length / 2) * 4.4 + 4;
   }
   footer(1);
 
@@ -203,17 +206,23 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
   color(INK);
   doc.text(t("Comment Blackwire vous accompagne"), M, y);
   y += 7;
-  for (const id of ["audit", "automatisation", "formation"] as const) {
-    const o = OFFERS[id];
-    font("bold", 10);
-    color(INK);
-    doc.text(t(`${o.step}. ${o.name}`), M, y);
-    y += 4.6;
-    font("normal", 9);
-    color(MUTED);
-    const lines = doc.splitTextToSize(t(o.promise), W - 2 * M);
-    doc.text(lines, M, y);
-    y += lines.length * 4.2 + 3;
+  // Offres sur deux colonnes, dans l'ordre du parcours.
+  const offers = Object.values(OFFERS).sort((a, b) => a.step - b.step);
+  const offW = (W - 2 * M - 6) / 2;
+  for (let k = 0; k < offers.length; k += 2) {
+    let rowH = 0;
+    offers.slice(k, k + 2).forEach((o, j) => {
+      const x = M + j * (offW + 6);
+      font("bold", 10);
+      color(INK);
+      doc.text(t(`${o.step}. ${o.name}`), x, y);
+      font("normal", 8.5);
+      color(MUTED);
+      const lines = doc.splitTextToSize(t(o.promise), offW);
+      doc.text(lines, x, y + 4.6);
+      rowH = Math.max(rowH, 4.6 + lines.length * 3.9);
+    });
+    y += rowH + 3.5;
   }
 
   // Encadré de rappel
@@ -236,7 +245,7 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
   font("normal", 8);
   color(MUTED);
   const method = t(
-    `${QUESTIONS.length} critères répartis sur 4 axes, chacun évalué sur une échelle de maturité à 5 niveaux (CMMI). ` +
+    `${QUESTIONS.length} critères répartis sur ${AXES.length} axes, chacun évalué sur une échelle de maturité à 5 niveaux (CMMI). ` +
       `Score d'un critère = (niveau - 1) / 4 x 100 ; score d'un axe = moyenne de ses critères ; ` +
       `score global = moyenne pondérée selon le secteur (${sector.label} : ` +
       AXES.map((a) => `${a.short} ${Math.round(sector.weights[a.id] * 100)} %`).join(", ") +
@@ -246,10 +255,9 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
   doc.text(mLines, M, y);
   y += mLines.length * 3.8 + 3;
   font("normal", 7.5);
-  for (const r of REFERENCES) {
-    doc.text(t(`- ${r.name} (${r.publisher})`), M, y);
-    y += 3.8;
-  }
+  const refs = doc.splitTextToSize(t(`Référentiels : ${REFERENCES.map((r) => `${r.name} (${r.publisher})`).join(" ; ")}.`), W - 2 * M);
+  doc.text(refs, M, y);
+  y += refs.length * 3.4;
   footer(2);
 
   const slug = recipientName.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "resultats";

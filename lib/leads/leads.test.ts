@@ -110,6 +110,13 @@ test("routage Odoo : radar et contact", () => {
   assert.equal(radar.team, "Formation & Conseil");
   assert.deepEqual(radar.tags, ["Source : Radar Digital", "Métier : IA / automatisation", "Persona : DG"]);
   assert.equal(radar.priority, "2");
+  const infra = toOdooLead(
+    parsePayload({ ...radarPayload, role: "Autre", radar: { ...radarPayload.radar, topOffer: "infrastructure", answers: [{ id: "INF2", criterion: "Réseau & câblage", level: 1 }] } })!,
+    "<p/>",
+  );
+  assert.equal(infra.team, "Intégration IT/OT");
+  assert.deepEqual(infra.tags, ["Source : Radar Digital", "Métier : ERP", "Métier : Câblage / courants faibles"]);
+  assert.equal(parsePayload({ ...radarPayload, radar: { ...radarPayload.radar, topOffer: "toString" } })!.radar!.topOffer, "audit");
   const contact = toOdooLead(parsePayload({ source: "contact", name: "Karim", email: "k@ex.ma", subject: "ERP, outils de gestion & infrastructure", message: "Bonjour" })!, "<p/>");
   assert.equal(contact.team, "Intégration IT/OT");
   assert.deepEqual(contact.tags, ["Source : Inbound", "Métier : ERP"]);

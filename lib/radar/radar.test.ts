@@ -4,17 +4,20 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AXES, QUESTIONS, SECTORS, type Level } from "./framework.ts";
+import { AXES, OFFERS, QUESTIONS, REFERENCES, SECTORS, type Level } from "./framework.ts";
 import { computeRadar, levelToScore, missingAnswers, scoreToLevel, type Answers } from "./scoring.ts";
 import { parseSubmission } from "./validation.ts";
 
 const all = (level: Level): Answers => Object.fromEntries(QUESTIONS.map((q) => [q.id, level]));
 
-test("le référentiel est cohérent : 4 axes × 4 critères, 5 niveaux, identifiants uniques", () => {
-  assert.equal(AXES.length, 4);
-  assert.equal(QUESTIONS.length, 16);
+test("le référentiel est cohérent : 5 axes × 4 critères, 5 niveaux, identifiants uniques", () => {
+  assert.equal(AXES.length, 5);
+  assert.equal(QUESTIONS.length, 20);
   for (const axis of AXES) assert.equal(QUESTIONS.filter((q) => q.axis === axis.id).length, 4, axis.id);
-  assert.equal(new Set(QUESTIONS.map((q) => q.id)).size, 16);
+  assert.equal(new Set(QUESTIONS.map((q) => q.id)).size, 20);
+  const refIds = new Set(REFERENCES.map((r) => r.id));
+  for (const axis of AXES) for (const ref of axis.references) assert.ok(refIds.has(ref), `${axis.id} → ${ref}`);
+  for (const q of QUESTIONS) assert.ok(q.action.offer in OFFERS, q.id);
   for (const q of QUESTIONS) {
     assert.equal(q.levels.length, 5, q.id);
     assert.ok(q.levels.every((l) => l.trim().length > 0), q.id);
@@ -60,8 +63,8 @@ test("la pondération sectorielle change le score global, pas les scores par axe
   for (const q of QUESTIONS.filter((q) => q.axis === "data")) answers[q.id] = 5;
   const sante = computeRadar(answers, "sante");
   const autre = computeRadar(answers, "autre");
-  assert.equal(sante.globalScore, 35); // poids data 0,35
-  assert.equal(autre.globalScore, 25); // poids data 0,25
+  assert.equal(sante.globalScore, 30); // poids data 0,30
+  assert.equal(autre.globalScore, 20); // poids data 0,20
   assert.deepEqual(
     sante.axes.map((a) => a.score),
     autre.axes.map((a) => a.score),
@@ -81,6 +84,16 @@ test("la feuille de route cible les critères faibles, au plus 2 par axe", () =>
   // Les deux premières actions viennent de l'axe IA, le plus faible.
   assert.deepEqual(r.roadmap.slice(0, 2).map((i) => i.axis), ["ia", "ia"]);
   assert.equal(r.offers[0].offer, "automatisation");
+});
+
+test("un axe infrastructure faible fait remonter l'offre Infrastructure & ERP", () => {
+  const answers = all(4);
+  for (const q of QUESTIONS.filter((q) => q.axis === "infrastructure")) answers[q.id] = 1;
+  const r = computeRadar(answers, "industrie");
+  assert.equal(r.offers[0].offer, "infrastructure");
+  assert.equal(r.offers.length, Object.keys(OFFERS).length);
+  assert.deepEqual(r.roadmap.slice(0, 2).map((i) => i.axis), ["infrastructure", "infrastructure"]);
+  assert.equal(r.axes.find((a) => a.axis === "infrastructure")!.weight, 0.3);
 });
 
 test("un questionnaire incomplet est refusé", () => {

@@ -9,11 +9,11 @@ const FAQ = [
   },
   {
     q: "Sur quoi repose le calcul du score ?",
-    a: "Sur des référentiels reconnus : l'EU Digital Maturity Assessment de la Commission européenne, DAMA-DMBOK pour les données et DigComp 2.2 pour les compétences. Chaque critère est noté sur l'échelle de maturité à 5 niveaux du CMMI, puis les axes sont pondérés selon votre secteur. La méthode complète est affichée avec vos résultats.",
+    a: "Sur des référentiels reconnus : l'EU Digital Maturity Assessment de la Commission européenne, DAMA-DMBOK pour les données, DigComp 2.2 pour les compétences, et pour l'infrastructure le Digital Intensity Index d'Eurostat, les normes ISO/IEC 11801 (câblage structuré) et ISO/IEC 27001 (sécurité), ainsi que la DNSSI de la DGSSI. Chaque critère est noté sur l'échelle de maturité à 5 niveaux du CMMI, puis les axes sont pondérés selon votre secteur. La méthode complète est affichée avec vos résultats.",
   },
   {
     q: "Qui doit remplir le questionnaire ?",
-    a: "Idéalement le dirigeant ou un responsable qui a une vue d'ensemble de l'organisation. Comptez environ 4 minutes. Le radar est une auto-évaluation : il oriente, et l'audit digital vient ensuite confirmer sur le terrain.",
+    a: "Idéalement le dirigeant ou un responsable qui a une vue d'ensemble de l'organisation. Comptez environ 5 minutes. Le radar est une auto-évaluation : il oriente, et l'audit digital vient ensuite confirmer sur le terrain.",
   },
   {
     q: "Que deviennent mes réponses et mes coordonnées ?",

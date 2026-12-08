@@ -10,11 +10,11 @@ import { C } from "@/lib/theme";
  * pointeur, et le tracé passe d'un profil à l'autre pour montrer ce que mesure le radar.
  */
 
-const AXES = ["Digital", "Data", "Auto & IA", "Compétences"];
+const AXES = ["Digital", "Infra", "Data", "Auto & IA", "Compétences"];
 const PROFILES = [
-  [62, 38, 24, 51],
-  [78, 64, 46, 58],
-  [44, 71, 58, 36],
+  [62, 45, 38, 24, 51],
+  [78, 70, 64, 46, 58],
+  [44, 33, 71, 58, 36],
 ];
 const SIZE = 400;
 const CENTER = SIZE / 2;
@@ -22,7 +22,7 @@ const RADIUS = 150;
 const TILT = 52;
 
 function vertex(i: number, value: number): [number, number] {
-  const a = -Math.PI / 2 + (i * Math.PI) / 2;
+  const a = -Math.PI / 2 + (i * 2 * Math.PI) / AXES.length;
   const d = (value / 100) * RADIUS;
   return [CENTER + d * Math.cos(a), CENTER + d * Math.sin(a)];
 }
@@ -70,8 +70,9 @@ export default function Radar3D() {
   const v1 = useSpring(PROFILES[0][1], spring);
   const v2 = useSpring(PROFILES[0][2], spring);
   const v3 = useSpring(PROFILES[0][3], spring);
-  const values = [v0, v1, v2, v3];
-  const points = useTransform([v0, v1, v2, v3], (vs: number[]) => vs.map((v, i) => vertex(i, v).join(",")).join(" "));
+  const v4 = useSpring(PROFILES[0][4], spring);
+  const values = [v0, v1, v2, v3, v4];
+  const points = useTransform([v0, v1, v2, v3, v4], (vs: number[]) => vs.map((v, i) => vertex(i, v).join(",")).join(" "));
 
   // Inclinaison qui suit le pointeur.
   const px = useMotionValue(0);
@@ -109,7 +110,7 @@ export default function Radar3D() {
     return () => window.removeEventListener("pointermove", onMove);
   }, [px, py, reduce]);
 
-  const global = useTransform([v0, v1, v2, v3], (vs: number[]) => Math.round(vs.reduce((a, b) => a + b, 0) / vs.length));
+  const global = useTransform([v0, v1, v2, v3, v4], (vs: number[]) => Math.round(vs.reduce((a, b) => a + b, 0) / vs.length));
 
   return (
     <div ref={wrap} className="relative w-full aspect-square select-none" style={{ perspective: 1100 }} aria-hidden>

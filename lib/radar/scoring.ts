@@ -12,6 +12,7 @@
 import {
   AXES,
   MATURITY_LEVELS,
+  OFFERS,
   QUESTIONS,
   SECTORS,
   type AxisId,
@@ -167,8 +168,7 @@ export function computeRadar(answers: Answers, sectorId: string): RadarResult {
 
   // Pertinence de chaque offre = écart moyen (pondéré) au score maximal sur les axes
   // qu'elle couvre. C'est une moyenne : une offre couvrant deux axes n'est pas avantagée.
-  const offerIds: OfferId[] = ["audit", "automatisation", "formation"];
-  const offers = offerIds
+  const offers = (Object.keys(OFFERS) as OfferId[])
     .map((offer) => {
       const related = axes.filter((r) => AXES.find((a) => a.id === r.axis)!.offer === offer);
       const totalWeight = related.reduce((sum, r) => sum + r.weight, 0);

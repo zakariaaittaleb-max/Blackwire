@@ -11,7 +11,7 @@ import { company, whatsappUrl } from "@/config/company";
 export default function SiteFooter() {
   const navLinks = [
     { label: "Méthode", id: "methode" },
-    { label: "Les 4 axes", id: "axes" },
+    { label: "Les 5 axes", id: "axes" },
     { label: "Accompagnement", id: "accompagnement" },
     { label: "Financement", id: "financement" },
     { label: "FAQ", id: "faq" },

@@ -4,7 +4,7 @@ import Reveal from "./Reveal";
 import { Eyebrow, RadarCta, SectionTitle } from "./ui";
 
 const DELIVERABLES = [
-  { title: "Un radar sur 4 axes", text: "Votre profil de maturité en un coup d'œil, pour voir où vous êtes en avance et où vous perdez du temps." },
+  { title: "Un radar sur 5 axes", text: "Votre profil de maturité en un coup d'œil, pour voir où vous êtes en avance et où vous perdez du temps." },
   { title: "Un score sur 100 et un niveau", text: "Une mesure simple à partager en comité de direction, et à suivre dans le temps." },
   { title: "Une feuille de route priorisée", text: "Les 5 actions au meilleur rapport impact/effort pour votre secteur, avec un horizon de mise en œuvre." },
   { title: "Un rapport PDF", text: "Le détail critère par critère et la méthodologie, prêts à circuler en interne." },
@@ -12,6 +12,7 @@ const DELIVERABLES = [
 
 const SAMPLE = [
   { label: "Digital", score: 62 },
+  { label: "Infra", score: 38 },
   { label: "Data", score: 44 },
   { label: "Auto & IA", score: 31 },
   { label: "Compétences", score: 56 },
@@ -72,7 +73,7 @@ export default function ResultsPreview() {
               <RadarChart data={SAMPLE} tone="dark" size={380} title="Exemple de radar" />
               <div>
                 <p className="text-[64px] font-bold leading-none tracking-[-0.05em] tabular-nums" style={{ color: C.gold }}>
-                  50<span className="text-[20px] font-normal" style={{ color: C.onNightMuted }}>/100</span>
+                  46<span className="text-[20px] font-normal" style={{ color: C.onNightMuted }}>/100</span>
                 </p>
                 <p className="mt-2 font-semibold">Niveau 3 · Défini</p>
                 <div className="mt-3 grid grid-cols-5 gap-1">

@@ -6,14 +6,14 @@ const STEPS = [
   {
     n: "01",
     title: "Évaluez",
-    time: "4 minutes",
-    text: "16 questions, chacune décrivant 5 situations concrètes. Vous choisissez celle qui vous ressemble : pas de jargon, pas de bonne réponse à deviner.",
+    time: "5 minutes",
+    text: "20 questions, chacune décrivant 5 situations concrètes. Vous choisissez celle qui vous ressemble : pas de jargon, pas de bonne réponse à deviner.",
   },
   {
     n: "02",
     title: "Visualisez",
     time: "Immédiat",
-    text: "Votre radar sur 4 axes, un score sur 100, votre niveau de maturité, vos points forts et une feuille de route priorisée — à télécharger en PDF.",
+    text: "Votre radar sur 5 axes, un score sur 100, votre niveau de maturité, vos points forts et une feuille de route priorisée — à télécharger en PDF.",
   },
   {
     n: "03",

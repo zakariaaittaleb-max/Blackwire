@@ -1,8 +1,8 @@
 /**
- * Radar Digital Blackwire — référentiel d'évaluation (v1).
+ * Radar Digital Blackwire — référentiel d'évaluation (v2).
  *
  * Structure :
- *   4 axes × 4 critères = 16 questions.
+ *   5 axes × 4 critères = 20 questions.
  *   Chaque critère est noté sur une échelle de maturité à 5 niveaux inspirée
  *   du CMMI (Initial → Optimisé). Chaque niveau est décrit par un comportement
  *   observable (« behaviourally anchored »), pour limiter la subjectivité.
@@ -12,14 +12,20 @@
  *     (réseau EDIH), dimensions 1 à 5.
  *   - DAMA-DMBOK 2 : gouvernance, qualité, intégration et exploitation des données.
  *   - DigComp 2.2 : référentiel européen des compétences numériques des citoyens.
+ *   - Eurostat — Digital Intensity Index (enquête TIC entreprises, Décennie numérique 2030) :
+ *     indicateurs d'adoption de l'ERP, du cloud et de la connexion haut débit.
+ *   - ISO/IEC 11801-1 : câblage générique structuré des locaux.
+ *   - ISO/IEC 27001:2022, annexe A : mesures de sécurité technologiques
+ *     (sauvegarde, redondance, journalisation, surveillance, sécurité des réseaux).
+ *   - DNSSI : Directive nationale de la sécurité des systèmes d'information (DGSSI, Maroc).
  *   - CMMI : modèle de maturité à 5 niveaux, utilisé pour l'échelle.
  *
  * Ce fichier ne contient que des données. Le calcul se trouve dans scoring.ts.
  */
 
-export type AxisId = "digitalisation" | "data" | "ia" | "competences";
+export type AxisId = "digitalisation" | "infrastructure" | "data" | "ia" | "competences";
 export type Level = 1 | 2 | 3 | 4 | 5;
-export type OfferId = "audit" | "automatisation" | "formation";
+export type OfferId = "audit" | "infrastructure" | "automatisation" | "formation";
 export type Horizon = "0-3 mois" | "3-6 mois" | "6-12 mois";
 
 export interface Reference {
@@ -73,6 +79,30 @@ export const REFERENCES: Reference[] = [
     scope: "Compétences numériques : information et données, collaboration, sécurité, résolution de problèmes.",
   },
   {
+    id: "eurostat-dii",
+    name: "Digital Intensity Index (DII)",
+    publisher: "Eurostat — enquête TIC dans les entreprises, Décennie numérique 2030",
+    scope: "Adoption des technologies : ERP, services cloud, connexion haut débit, sécurité TIC.",
+  },
+  {
+    id: "iso-11801",
+    name: "ISO/IEC 11801-1",
+    publisher: "ISO / IEC",
+    scope: "Câblage générique structuré des locaux : topologie, catégories, recette et documentation.",
+  },
+  {
+    id: "iso-27001",
+    name: "ISO/IEC 27001:2022 — annexe A",
+    publisher: "ISO / IEC",
+    scope: "Mesures technologiques : sauvegarde, redondance, journalisation, surveillance, sécurité des réseaux.",
+  },
+  {
+    id: "dnssi",
+    name: "DNSSI",
+    publisher: "DGSSI — Direction générale de la sécurité des systèmes d'information (Maroc)",
+    scope: "Directive nationale de la sécurité des systèmes d'information.",
+  },
+  {
     id: "cmmi",
     name: "CMMI — échelle de maturité",
     publisher: "ISACA / CMMI Institute",
@@ -85,9 +115,17 @@ export const AXES: Axis[] = [
     id: "digitalisation",
     name: "Digitalisation",
     short: "Digital",
-    description: "Stratégie, outils de gestion, dématérialisation des processus et relation client en ligne.",
+    description: "Stratégie, échanges électroniques, dématérialisation des processus et relation client en ligne.",
     references: ["eu-dma"],
     offer: "audit",
+  },
+  {
+    id: "infrastructure",
+    name: "Infrastructure & systèmes",
+    short: "Infra",
+    description: "ERP et socle applicatif, réseau et câblage structuré, hébergement et sauvegardes, sécurité technique.",
+    references: ["eu-dma", "eurostat-dii", "iso-11801", "iso-27001"],
+    offer: "infrastructure",
   },
   {
     id: "data",
@@ -148,21 +186,21 @@ export const QUESTIONS: Question[] = [
   {
     id: "D2",
     axis: "digitalisation",
-    criterion: "Outils de gestion",
-    prompt: "Avec quels outils gérez-vous votre activité (ventes, stocks, dossiers, facturation) ?",
+    criterion: "Échanges électroniques",
+    prompt: "Vos échanges avec l'administration, les banques et les fournisseurs sont-ils électroniques ?",
     levels: [
-      "Papier, cahiers ou fichiers isolés sur des postes individuels.",
-      "Tableurs partagés et quelques logiciels indépendants.",
-      "Un logiciel métier, ERP ou CRM couvre les activités principales.",
-      "Les outils sont intégrés et partagent une base de données commune.",
-      "Plateforme unifiée, paramétrée et optimisée en continu.",
+      "Courriers, chèques et dépôts au guichet.",
+      "Les déclarations obligatoires sont en ligne, souvent faites par un tiers ; le reste reste papier.",
+      "Télédéclarations, virements et factures envoyées par voie électronique, de façon systématique.",
+      "Factures structurées, paiement en ligne et rapprochement bancaire automatisé.",
+      "Échanges de bout en bout automatisés (EDI, API bancaires), reliés à l'outil de gestion.",
     ],
-    source: "EU DMA — Dim. 2 : Préparation numérique",
+    source: "EU DMA — Dim. 2 : Préparation numérique (e-administration, e-commerce)",
     action: {
-      title: "Centraliser la gestion dans un outil unique",
-      detail: "Choisir et déployer un ERP, CRM ou logiciel métier adapté à votre taille, pour sortir des tableurs dispersés.",
+      title: "Généraliser les échanges électroniques",
+      detail: "Télédéclarations, virements et factures électroniques, puis rapprochement bancaire automatique dans votre outil de gestion.",
       horizon: "3-6 mois",
-      offer: "audit",
+      offer: "automatisation",
     },
   },
   {
@@ -206,7 +244,89 @@ export const QUESTIONS: Question[] = [
     },
   },
 
-  // ───────────── Axe 2 — Data workflows (DAMA-DMBOK, EU DMA dim. 4) ─────────────
+  // ───────────── Axe 2 — Infrastructure & systèmes (EU DMA dim. 2, Eurostat DII, ISO/IEC 11801, ISO/IEC 27001) ─────────────
+  {
+    id: "INF1",
+    axis: "infrastructure",
+    criterion: "ERP & socle applicatif",
+    prompt: "Avec quels outils gérez-vous votre activité (ventes, achats, stocks, dossiers, facturation) ?",
+    levels: [
+      "Papier, cahiers ou fichiers isolés sur des postes individuels.",
+      "Tableurs partagés et quelques logiciels indépendants.",
+      "Un ERP ou un logiciel métier couvre les activités principales.",
+      "L'ERP est intégré aux autres outils, partage une base commune et reste à jour.",
+      "Plateforme unifiée, paramétrée, maintenue et optimisée en continu.",
+    ],
+    source: "Eurostat DII — usage d'un ERP ; EU DMA — Dim. 2 : Préparation numérique",
+    action: {
+      title: "Déployer ou consolider un ERP",
+      detail: "Choisir un ERP adapté à votre taille (conforme DGI), reprendre les données existantes et y raccorder ventes, achats, stocks et comptabilité.",
+      horizon: "3-6 mois",
+      offer: "infrastructure",
+    },
+  },
+  {
+    id: "INF2",
+    axis: "infrastructure",
+    criterion: "Réseau & câblage",
+    prompt: "Comment sont conçus votre réseau et votre câblage (bureaux, ateliers, entrepôts) ?",
+    levels: [
+      "Câblage improvisé, multiprises et box opérateur ; personne ne sait ce qui est branché où.",
+      "Le réseau fonctionne mais n'est pas documenté ; coupures et Wi-Fi inégal.",
+      "Câblage structuré (catégorie 6 ou plus), baie de brassage étiquetée, Wi-Fi professionnel.",
+      "Câblage recetté par des mesures, plans à jour, réseau segmenté et lien internet de secours.",
+      "Réseau redondant, supervisé et dimensionné pour la suite (IoT, vidéosurveillance, OT).",
+    ],
+    source: "ISO/IEC 11801-1 — Câblage générique structuré ; Eurostat DII — connexion haut débit",
+    action: {
+      title: "Remettre à niveau le câblage et le réseau",
+      detail: "Auditer l'existant, poser un câblage structuré conforme ISO/IEC 11801, étiqueter la baie, segmenter le réseau et ajouter un lien de secours.",
+      horizon: "3-6 mois",
+      offer: "infrastructure",
+    },
+  },
+  {
+    id: "INF3",
+    axis: "infrastructure",
+    criterion: "Hébergement & sauvegardes",
+    prompt: "Où sont hébergés vos outils et vos données, et comment sont-ils sauvegardés ?",
+    levels: [
+      "Sur les postes individuels, sans sauvegarde organisée.",
+      "Un serveur ou un NAS local, sauvegardé de temps en temps, à la main.",
+      "Sauvegardes automatiques quotidiennes, dont une copie hors site ou dans le cloud.",
+      "Règle 3-2-1 appliquée, restaurations testées, durées d'interruption tolérables définies.",
+      "Architecture cloud ou hybride résiliente, plan de reprise d'activité testé chaque année.",
+    ],
+    source: "ISO/IEC 27001:2022 — A.8.13 Sauvegarde, A.8.14 Redondance ; Eurostat DII — services cloud",
+    action: {
+      title: "Sécuriser les sauvegardes et la continuité",
+      detail: "Automatiser les sauvegardes avec une copie hors site, tester une restauration complète et écrire un plan de reprise d'activité.",
+      horizon: "0-3 mois",
+      offer: "infrastructure",
+    },
+  },
+  {
+    id: "INF4",
+    axis: "infrastructure",
+    criterion: "Sécurité & supervision",
+    prompt: "Comment votre infrastructure informatique est-elle protégée et surveillée ?",
+    levels: [
+      "Pas de pare-feu dédié ; mises à jour et antivirus laissés à chacun.",
+      "Pare-feu de la box et antivirus ; mises à jour faites quand on y pense.",
+      "Pare-feu professionnel, mises à jour planifiées, comptes administrateurs séparés.",
+      "Inventaire du parc, journaux centralisés et alertes, correctifs suivis selon un calendrier.",
+      "Supervision continue (SOC ou service managé), tests d'intrusion, amélioration continue.",
+    ],
+    source: "ISO/IEC 27001:2022 — A.8.15 Journalisation, A.8.16 Surveillance, A.8.20 Sécurité des réseaux ; DNSSI (DGSSI)",
+    action: {
+      title: "Protéger et superviser l'infrastructure",
+      detail: "Installer un pare-feu professionnel, inventorier le parc, planifier les correctifs et centraliser les alertes de sécurité.",
+      horizon: "0-3 mois",
+      offer: "infrastructure",
+    },
+  },
+
+  // ───────────── Axe 3 — Data workflows (DAMA-DMBOK, EU DMA dim. 4) ─────────────
   {
     id: "DT1",
     axis: "data",
@@ -288,7 +408,7 @@ export const QUESTIONS: Question[] = [
     },
   },
 
-  // ───────────── Axe 3 — Automatisations & IA (EU DMA dim. 5) ─────────────
+  // ───────────── Axe 4 — Automatisations & IA (EU DMA dim. 5) ─────────────
   {
     id: "IA1",
     axis: "ia",
@@ -370,7 +490,7 @@ export const QUESTIONS: Question[] = [
     },
   },
 
-  // ───────────── Axe 4 — Compétences (DigComp 2.2, EU DMA dim. 3) ─────────────
+  // ───────────── Axe 5 — Compétences (DigComp 2.2, EU DMA dim. 3) ─────────────
   {
     id: "C1",
     axis: "competences",
@@ -463,7 +583,7 @@ export interface Sector {
 }
 
 /**
- * Pondération par secteur — hypothèses Blackwire v1.
+ * Pondération par secteur — hypothèses Blackwire v2.
  * Ces poids sont des choix d'expert, à recalibrer quand les données collectées
  * le permettront. Ils sont affichés au répondant pour rester transparents.
  */
@@ -472,43 +592,43 @@ export const SECTORS: Sector[] = [
     id: "sante",
     label: "Santé",
     examples: "Médecins, cliniques, laboratoires, paramédical",
-    weights: { digitalisation: 0.25, data: 0.35, ia: 0.15, competences: 0.25 },
-    rationale: "Données de santé sensibles : la maîtrise des données pèse davantage, l'IA est à introduire avec prudence.",
+    weights: { digitalisation: 0.2, infrastructure: 0.2, data: 0.3, ia: 0.1, competences: 0.2 },
+    rationale: "Données de santé sensibles : la maîtrise des données et la sécurité de l'infrastructure pèsent davantage, l'IA est à introduire avec prudence.",
   },
   {
     id: "liberal",
     label: "Professions libérales & expertise",
     examples: "Experts-comptables, architectes, avocats, cabinets de conseil",
-    weights: { digitalisation: 0.3, data: 0.25, ia: 0.25, competences: 0.2 },
+    weights: { digitalisation: 0.25, infrastructure: 0.15, data: 0.2, ia: 0.2, competences: 0.2 },
     rationale: "Activité centrée sur les documents : la dématérialisation et l'automatisation créent le plus de valeur.",
   },
   {
     id: "industrie",
     label: "Industrie & logistique",
     examples: "Production, supply chain, transport, distribution",
-    weights: { digitalisation: 0.25, data: 0.3, ia: 0.25, competences: 0.2 },
-    rationale: "Flux physiques à synchroniser : l'intégration des données et l'automatisation sont déterminantes.",
+    weights: { digitalisation: 0.15, infrastructure: 0.3, data: 0.25, ia: 0.15, competences: 0.15 },
+    rationale: "Flux physiques à synchroniser : l'ERP, le réseau des sites et l'intégration des données sont déterminants.",
   },
   {
     id: "retail",
     label: "Retail & e-commerce",
     examples: "Commerce, vente en ligne, franchises",
-    weights: { digitalisation: 0.3, data: 0.25, ia: 0.25, competences: 0.2 },
-    rationale: "La relation client en ligne et la personnalisation par les données font la différence.",
+    weights: { digitalisation: 0.25, infrastructure: 0.2, data: 0.2, ia: 0.2, competences: 0.15 },
+    rationale: "La relation client en ligne, la disponibilité des systèmes de vente et la personnalisation par les données font la différence.",
   },
   {
     id: "services",
     label: "Services & secteur public",
     examples: "Services B2B, administrations, associations, éducation",
-    weights: { digitalisation: 0.3, data: 0.25, ia: 0.2, competences: 0.25 },
+    weights: { digitalisation: 0.25, infrastructure: 0.15, data: 0.2, ia: 0.15, competences: 0.25 },
     rationale: "La dématérialisation des démarches et la montée en compétences des équipes sont prioritaires.",
   },
   {
     id: "autre",
     label: "Autre secteur",
     examples: "",
-    weights: { digitalisation: 0.25, data: 0.25, ia: 0.25, competences: 0.25 },
-    rationale: "Pondération égale entre les 4 axes, comme dans l'EU DMA.",
+    weights: { digitalisation: 0.2, infrastructure: 0.2, data: 0.2, ia: 0.2, competences: 0.2 },
+    rationale: "Pondération égale entre les 5 axes, comme dans l'EU DMA.",
   },
 ];
 
@@ -533,16 +653,21 @@ export const OFFERS: Record<OfferId, { step: number; name: string; promise: stri
     name: "Audit digital",
     promise: "Un consultant analyse vos processus et vos données, et construit avec vous la feuille de route chiffrée.",
   },
-  automatisation: {
+  infrastructure: {
     step: 2,
+    name: "Infrastructure & ERP",
+    promise: "Nous déployons votre socle : ERP, câblage structuré, réseau, hébergement et sécurité, pour des systèmes fiables et documentés.",
+  },
+  automatisation: {
+    step: 3,
     name: "Automatisation & intégration IA",
     promise: "Nous connectons vos outils, automatisons les tâches répétitives et mettons l'IA en production, de façon encadrée.",
   },
   formation: {
-    step: 3,
+    step: 4,
     name: "Formation à l'intelligence hybride",
     promise: "Vos équipes apprennent à travailler avec l'IA et les données, en gardant le jugement humain au centre.",
   },
 };
 
-export const FRAMEWORK_VERSION = "1.0";
+export const FRAMEWORK_VERSION = "2.0";

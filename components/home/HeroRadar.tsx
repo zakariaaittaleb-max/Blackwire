@@ -26,21 +26,21 @@ export default function HeroRadar() {
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }}>
           <p className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium" style={{ background: "rgba(239,191,4,0.1)", color: C.gold, border: "1px solid rgba(239,191,4,0.25)" }}>
             <span className="w-1.5 h-1.5 rounded-full" style={{ background: C.gold }} />
-            Radar Digital Blackwire · gratuit, 4 minutes
+            Radar Digital Blackwire · gratuit, 5 minutes
           </p>
           <h1 className="mt-6 text-[40px] sm:text-[56px] lg:text-[64px] font-bold tracking-[-0.04em] leading-[1.02] text-balance">
             Mesurez votre maturité digitale.{" "}
             <span style={{ color: C.gold }}>Passez au plan d&apos;action.</span>
           </h1>
           <p className="mt-6 text-[17px] sm:text-[18px] leading-relaxed max-w-xl" style={{ color: C.onNightMuted }}>
-            Le Radar Digital évalue votre organisation sur 4 axes — digitalisation, données, automatisation et IA, compétences de l&apos;équipe — et cartographie votre situation en chiffres. Un consultant vous rappelle sous 48&nbsp;h pour la transformer en plan concret, en visio ou en présentiel partout au Maroc.
+            Le Radar Digital évalue votre organisation sur 5 axes — digitalisation, infrastructure et ERP, données, automatisation et IA, compétences de l&apos;équipe — et cartographie votre situation en chiffres. Un consultant vous rappelle sous 48&nbsp;h pour la transformer en plan concret, en visio ou en présentiel partout au Maroc.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <RadarCta size="lg" />
             <SecondaryLink href="/#methode">Voir comment ça marche</SecondaryLink>
           </div>
           <p className="mt-6 text-[13px]" style={{ color: "rgba(245,243,238,0.45)" }}>
-            Fondé sur l&apos;EU Digital Maturity Assessment, DAMA-DMBOK et DigComp 2.2
+            Fondé sur l&apos;EU Digital Maturity Assessment, DAMA-DMBOK, DigComp 2.2, Eurostat DII et les normes ISO/IEC 11801 et 27001
           </p>
         </motion.div>
 

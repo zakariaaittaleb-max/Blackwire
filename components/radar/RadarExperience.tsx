@@ -198,7 +198,7 @@ function GhostButton({ children, onClick }: { children: React.ReactNode; onClick
 
 /* ───────────────────────── 1. Introduction ───────────────────────── */
 
-const SAMPLE = AXES.map((a, i) => ({ label: a.short, score: [62, 38, 24, 51][i] }));
+const SAMPLE = AXES.map((a, i) => ({ label: a.short, score: [62, 45, 38, 24, 51][i] }));
 
 function Intro({ onStart, resume }: { onStart: () => void; resume: boolean }) {
   return (
@@ -214,7 +214,7 @@ function Intro({ onStart, resume }: { onStart: () => void; resume: boolean }) {
               Où en est votre organisation face au digital et à l&apos;IA&nbsp;?
             </h1>
             <p className="mt-6 text-[17px] leading-relaxed max-w-xl" style={{ color: "rgba(245,243,238,0.72)" }}>
-              16 questions, environ 4 minutes. Vous obtenez votre radar de maturité sur 4 axes, un score sur 100, une feuille de route priorisée — et un consultant vous rappelle sous 48&nbsp;h pour en parler.
+              {QUESTIONS.length} questions, environ 5 minutes. Vous obtenez votre radar de maturité sur {AXES.length} axes, un score sur 100, une feuille de route priorisée — et un consultant vous rappelle sous 48&nbsp;h pour en parler.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-5">
               <PrimaryButton onClick={onStart}>{resume ? "Reprendre le diagnostic" : "Démarrer le diagnostic"}</PrimaryButton>
@@ -234,8 +234,8 @@ function Intro({ onStart, resume }: { onStart: () => void; resume: boolean }) {
 
       <section style={{ background: C.ivory, color: C.ink }}>
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.03em]">Les 4 axes évalués</h2>
-          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.03em]">Les {AXES.length} axes évalués</h2>
+          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {AXES.map((a, i) => (
               <div key={a.id} className="rounded-2xl p-6" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
                 <span className="text-[13px] font-semibold tabular-nums" style={{ color: C.goldDeep }}>
@@ -299,7 +299,7 @@ function Profile({
       </p>
       <h1 className="mt-3 text-3xl sm:text-4xl font-bold tracking-[-0.03em]">Parlez-nous de votre organisation</h1>
       <p className="mt-3 text-[15px]" style={{ color: C.muted }}>
-        Votre secteur détermine la pondération des 4 axes dans votre score global.
+        Votre secteur détermine la pondération des {AXES.length} axes dans votre score global.
       </p>
 
       <fieldset className="mt-9">
@@ -348,7 +348,7 @@ function Profile({
       <div className="mt-10 flex items-center justify-between">
         <GhostButton onClick={onBack}>Retour</GhostButton>
         <PrimaryButton onClick={onNext} disabled={!sectorId || !sizeId}>
-          Commencer les 16 questions
+          Commencer les {QUESTIONS.length} questions
         </PrimaryButton>
       </div>
     </section>
@@ -407,7 +407,7 @@ function Questions({
   return (
     <section className="max-w-3xl w-full mx-auto px-5 sm:px-8 py-8 sm:py-12">
       {/* Progression par axe */}
-      <div className="grid grid-cols-4 gap-2" aria-label="Progression par axe">
+      <div className="grid grid-cols-5 gap-2" aria-label="Progression par axe">
         {AXES.map((a, i) => {
           const qs = QUESTIONS.filter((x) => x.axis === a.id);
           return (
@@ -810,7 +810,7 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, ease, delay: 0.3 + i * 0.06 }}
-                className="rounded-2xl p-6"
+                className={`rounded-2xl p-6 ${i === result.axes.length - 1 && result.axes.length % 2 === 1 ? "md:col-span-2" : ""}`}
                 style={{ background: C.paper, border: `1px solid ${C.line}` }}
               >
                 <div className="flex items-start justify-between gap-4">
@@ -901,7 +901,7 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
           {/* Parcours d'accompagnement */}
           <div className="mt-20">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.03em]">Votre parcours avec Blackwire</h2>
-            <div className="mt-8 grid md:grid-cols-3 gap-4">
+            <div className="mt-8 grid md:grid-cols-2 xl:grid-cols-4 gap-4">
               {(Object.keys(OFFERS) as OfferId[]).map((id) => {
                 const o = OFFERS[id];
                 const rec = id === topOffer;
@@ -937,7 +937,7 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
             </summary>
             <div className="mt-4 text-[14px] leading-relaxed space-y-3" style={{ color: C.muted }}>
               <p>
-                {QUESTIONS.length} critères répartis sur 4 axes, chacun évalué sur une échelle de maturité à 5 niveaux inspirée du CMMI. Score d&apos;un critère = (niveau − 1) / 4 × 100 ; score d&apos;un axe = moyenne de ses critères ; score global = moyenne des axes pondérée selon votre secteur.
+                {QUESTIONS.length} critères répartis sur {AXES.length} axes, chacun évalué sur une échelle de maturité à 5 niveaux inspirée du CMMI. Score d&apos;un critère = (niveau − 1) / 4 × 100 ; score d&apos;un axe = moyenne de ses critères ; score global = moyenne des axes pondérée selon votre secteur.
               </p>
               <p>
                 Pondération « {sector.label} » : {AXES.map((a) => `${a.name} ${Math.round(sector.weights[a.id] * 100)} %`).join(" · ")}. {sector.rationale}

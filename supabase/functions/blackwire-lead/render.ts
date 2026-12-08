@@ -19,7 +19,7 @@ export interface RadarSummary {
   axes: { id: string; name: string; score: number; levelName: string }[];
   roadmap: { questionId: string; title: string; horizon: string; offerName: string }[];
   answers: { id: string; criterion: string; level: number }[];
-  topOffer: "audit" | "automatisation" | "formation";
+  topOffer: OfferKey;
   topOfferName: string;
   weightsText: string;
 }
@@ -87,7 +87,7 @@ export function parsePayload(input: unknown): LeadPayload | null {
   if (source === "radar") {
     const x = (typeof r.radar === "object" && r.radar !== null ? r.radar : null) as Record<string, unknown> | null;
     if (!x || !p.phone) return null;
-    const topOffer = x.topOffer === "audit" || x.topOffer === "automatisation" || x.topOffer === "formation" ? x.topOffer : "audit";
+    const topOffer: OfferKey = typeof x.topOffer === "string" && Object.hasOwn(OFFER_TAG, x.topOffer) ? (x.topOffer as OfferKey) : "audit";
     p.radar = {
       sectorId: str(x.sectorId, 40),
       sizeId: str(x.sizeId, 40),
@@ -180,9 +180,11 @@ export function renderEmail(p: LeadPayload): { fromName: string; subject: string
 /** Étiquette Odoo du métier correspondant à l'offre la plus pertinente. */
 const OFFER_TAG = {
   audit: "Segment : ERP / digitalisation",
+  infrastructure: "Métier : ERP",
   automatisation: "Métier : IA / automatisation",
   formation: "Métier : Formation",
 } as const;
+export type OfferKey = keyof typeof OFFER_TAG;
 
 /** Équipe et étiquette métier Odoo selon le sujet du formulaire de contact. */
 function contactRouting(subject: string): { team: string; tags: string[] } {
@@ -198,12 +200,20 @@ export function toOdooLead(p: LeadPayload, html: string): OdooLeadInput {
   const base = { contactName: p.name, email: p.email, phone: p.phone, role: p.role, description: html };
   if (p.source === "radar" && p.radar) {
     const score = Math.round(p.radar.globalScore);
+    const infra = p.radar.topOffer === "infrastructure";
+    // Câblage au niveau 1 ou 2 : on signale le besoin au métier courants faibles.
+    const cabling = (p.radar.answers.find((a) => a.id === "INF2")?.level ?? 5) <= 2;
     return {
       ...base,
       title: `Radar Digital — ${p.name} — ${score}/100`,
-      team: "Formation & Conseil",
+      team: infra ? "Intégration IT/OT" : "Formation & Conseil",
       source: "Radar Digital Blackwire",
-      tags: ["Source : Radar Digital", OFFER_TAG[p.radar.topOffer], ...(p.role === "Dirigeant / Gérant" ? ["Persona : DG"] : [])],
+      tags: [
+        "Source : Radar Digital",
+        OFFER_TAG[p.radar.topOffer],
+        ...(cabling ? ["Métier : Câblage / courants faibles"] : []),
+        ...(p.role === "Dirigeant / Gérant" ? ["Persona : DG"] : []),
+      ],
       // Plus la maturité est basse, plus le besoin d'accompagnement est fort.
       priority: score < 40 ? "2" : "1",
     };
