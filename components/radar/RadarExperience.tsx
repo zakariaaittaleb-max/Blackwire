@@ -18,7 +18,7 @@ import {
   type OfferId,
 } from "@/lib/radar/framework";
 import { computeRadar, getSector, missingAnswers, type Answers, type RadarResult } from "@/lib/radar/scoring";
-import { validateLead, type FieldErrors, type Lead, type RdvMode } from "@/lib/radar/validation";
+import { NOTES_MAX, validateLead, type FieldErrors, type Lead, type RdvMode } from "@/lib/radar/validation";
 import { company, whatsappUrl } from "@/config/company";
 
 /* ───────────────────────── État & persistance ───────────────────────── */
@@ -522,7 +522,7 @@ function Gate({
   onDone: (result: RadarResult, lead: Lead) => void;
 }) {
   const preview = useMemo(() => computeRadar(answers, sectorId), [answers, sectorId]);
-  const [lead, setLead] = useState<Lead>({ name: "", email: "", phone: "", role: "", rdvMode: "indifferent", consent: false });
+  const [lead, setLead] = useState<Lead>({ name: "", email: "", phone: "", role: "", rdvMode: "indifferent", notes: "", consent: false });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "error">("idle");
   const [website, setWebsite] = useState("");
@@ -635,6 +635,19 @@ function Gate({
               })}
             </div>
           </fieldset>
+
+          <Field id="notes" label="Informations particulières" hint="Facultatif" error={errors.notes}>
+            <textarea
+              id="lead-notes"
+              rows={4}
+              maxLength={NOTES_MAX}
+              placeholder="Contexte, contraintes, attentes, équipes ou sites concernés…"
+              className={`${input} resize-y`}
+              style={field("notes")}
+              value={lead.notes}
+              onChange={(e) => set("notes", e.target.value)}
+            />
+          </Field>
 
           {/* Champ piège pour les robots, invisible pour les humains */}
           <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" aria-hidden />

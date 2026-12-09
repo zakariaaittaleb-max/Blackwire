@@ -14,8 +14,13 @@ export interface Lead {
   phone: string;
   role: string;
   rdvMode: RdvMode;
+  /** Informations particulières, facultatives (1 000 caractères au plus). */
+  notes: string;
   consent: boolean;
 }
+
+/** Longueur maximale des informations particulières. */
+export const NOTES_MAX = 1000;
 
 export interface Submission {
   sectorId: string;
@@ -46,6 +51,7 @@ export function validateLead(lead: Partial<Lead>): FieldErrors {
   if (!isValidPhone(lead.phone ?? "")) errors.phone = "Indiquez un numéro valide, par exemple 06 12 34 56 78 ou +212 6 12 34 56 78.";
   if (!ROLES.includes((lead.role ?? "") as (typeof ROLES)[number])) errors.role = "Choisissez votre fonction.";
   if (!["visio", "presentiel", "indifferent"].includes(lead.rdvMode ?? "")) errors.rdvMode = "Choisissez un format de rendez-vous.";
+  if ((lead.notes ?? "").trim().length > NOTES_MAX) errors.notes = `Ce texte dépasse ${NOTES_MAX} caractères.`;
   if (lead.consent !== true) errors.consent = "Votre accord est nécessaire pour recevoir vos résultats et être rappelé.";
   return errors;
 }
@@ -76,6 +82,7 @@ export function parseSubmission(input: unknown): { ok: true; value: Submission }
     phone: normalizePhone(String(rawLead.phone ?? "")),
     role: String(rawLead.role ?? ""),
     rdvMode: String(rawLead.rdvMode ?? "") as RdvMode,
+    notes: String(rawLead.notes ?? "").trim(),
     consent: rawLead.consent === true,
   };
   Object.assign(errors, validateLead(lead));

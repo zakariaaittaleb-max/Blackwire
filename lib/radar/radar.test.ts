@@ -103,6 +103,26 @@ test("un questionnaire incomplet est refusé", () => {
   assert.throws(() => computeRadar(partial, "autre"), /D1/);
 });
 
+test("les informations particulières sont facultatives, nettoyées et bornées", () => {
+  const base = {
+    sectorId: "sante",
+    sizeId: "1-9",
+    answers: all(3),
+    lead: { name: "Dr Amina", email: "amina@exemple.ma", phone: "0612345678", role: "Associé / Praticien", rdvMode: "visio", consent: true },
+  };
+  const without = parseSubmission(base);
+  assert.equal(without.ok, true);
+  if (without.ok) assert.equal(without.value.lead.notes, "");
+
+  const withNotes = parseSubmission({ ...base, lead: { ...base.lead, notes: "  Deux sites à Casablanca  " } });
+  assert.equal(withNotes.ok, true);
+  if (withNotes.ok) assert.equal(withNotes.value.lead.notes, "Deux sites à Casablanca");
+
+  const tooLong = parseSubmission({ ...base, lead: { ...base.lead, notes: "x".repeat(1001) } });
+  assert.equal(tooLong.ok, false);
+  if (!tooLong.ok) assert.ok("notes" in tooLong.errors);
+});
+
 test("la validation serveur rejette les valeurs hors échelle et les champs invalides", () => {
   const bad = parseSubmission({
     sectorId: "inconnu",

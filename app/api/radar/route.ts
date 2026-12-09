@@ -58,6 +58,7 @@ export async function POST(request: Request) {
     phone: lead.phone,
     role: lead.role,
     rdvMode: lead.rdvMode,
+    message: lead.notes || undefined,
     consent: lead.consent,
     radar: radarSummary(submission, result),
   });

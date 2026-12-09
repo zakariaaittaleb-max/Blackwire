@@ -142,6 +142,7 @@ function radarHtml(p: LeadPayload, r: RadarSummary): string {
       ${row("E-mail", `<a href="mailto:${e(p.email)}">${e(p.email)}</a>`)}
       ${row("Rendez-vous souhaité", p.rdvMode ? RDV_LABEL[p.rdvMode] : "")}
       ${row("Secteur · taille", `${e(r.sectorLabel)} · ${e(r.sizeLabel)}`)}
+      ${p.message ? row("Informations particulières", `<span style="white-space:pre-wrap">${e(p.message)}</span>`) : ""}
     </table>
     <h3 style="margin:16px 0 6px">Scores par axe</h3>
     <table style="border-collapse:collapse;width:100%">${axes}</table>
