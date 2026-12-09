@@ -5,6 +5,7 @@
  */
 import { COMPANY_SIZES, QUESTIONS, ROLES, SECTORS } from "./framework.ts";
 import { isLevel, type Answers } from "./scoring.ts";
+import { DEFAULT_SCOPE, parseScope, type Scope } from "./scope.ts";
 
 export type RdvMode = "visio" | "presentiel" | "indifferent";
 
@@ -25,11 +26,12 @@ export const NOTES_MAX = 1000;
 export interface Submission {
   sectorId: string;
   sizeId: string;
+  scope: Scope;
   answers: Answers;
   lead: Lead;
 }
 
-export type FieldErrors = Partial<Record<keyof Lead | "sectorId" | "sizeId" | "answers", string>>;
+export type FieldErrors = Partial<Record<keyof Lead | "sectorId" | "sizeId" | "scope" | "answers", string>>;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -67,6 +69,11 @@ export function parseSubmission(input: unknown): { ok: true; value: Submission }
   const sizeId = String(raw.sizeId ?? "");
   if (!COMPANY_SIZES.some((s) => s.id === sizeId)) errors.sizeId = "Taille d'organisation inconnue.";
 
+  // Sans périmètre explicite (sessions antérieures), le diagnostic porte sur toute l'entreprise.
+  const scopeRes = parseScope(raw.scope);
+  const scope: Scope = scopeRes.ok ? scopeRes.value : DEFAULT_SCOPE;
+  if (!scopeRes.ok) errors.scope = scopeRes.error;
+
   const rawAnswers = (typeof raw.answers === "object" && raw.answers !== null ? raw.answers : {}) as Record<string, unknown>;
   const answers: Answers = {};
   for (const q of QUESTIONS) {
@@ -88,5 +95,5 @@ export function parseSubmission(input: unknown): { ok: true; value: Submission }
   Object.assign(errors, validateLead(lead));
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, value: { sectorId, sizeId, answers, lead } };
+  return { ok: true, value: { sectorId, sizeId, scope, answers, lead } };
 }

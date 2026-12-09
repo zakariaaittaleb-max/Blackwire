@@ -19,6 +19,7 @@ import {
 } from "@/lib/radar/framework";
 import { computeRadar, getSector, missingAnswers, type Answers, type RadarResult } from "@/lib/radar/scoring";
 import { NOTES_MAX, validateLead, type FieldErrors, type Lead, type RdvMode } from "@/lib/radar/validation";
+import { DEFAULT_SCOPE, DEPARTEMENT_NAME_MAX, adaptPrompt, adaptText, parseScope, scopeLabel, type Scope, type ScopeType } from "@/lib/radar/scope";
 import { company, whatsappUrl } from "@/config/company";
 
 /* ───────────────────────── État & persistance ───────────────────────── */
@@ -29,6 +30,7 @@ interface State {
   step: Step;
   sectorId: string;
   sizeId: string;
+  scope: Scope;
   answers: Answers;
   qIndex: number;
   result: RadarResult | null;
@@ -37,7 +39,7 @@ interface State {
 }
 
 const STORAGE_KEY = "bw-radar-v1";
-const INITIAL: State = { step: "intro", sectorId: "", sizeId: "", answers: {}, qIndex: 0, result: null, leadName: "", leadPhone: "" };
+const INITIAL: State = { step: "intro", sectorId: "", sizeId: "", scope: DEFAULT_SCOPE, answers: {}, qIndex: 0, result: null, leadName: "", leadPhone: "" };
 
 const C = {
   ivory: "#F7F5F0",
@@ -97,11 +99,12 @@ export default function RadarExperience() {
       <TopBar step={state.step} dark={dark} answered={Object.keys(state.answers).length} />
       <main className="flex-1 flex flex-col">
         {state.step === "intro" ? (
-          <Intro onStart={() => go({ step: state.sectorId && state.sizeId ? "questions" : "profile" })} resume={Object.keys(state.answers).length > 0} />
+          <Intro onStart={() => go({ step: state.sectorId && state.sizeId && parseScope(state.scope).ok ? "questions" : "profile" })} resume={Object.keys(state.answers).length > 0} />
         ) : state.step === "profile" ? (
           <Profile
             sectorId={state.sectorId}
             sizeId={state.sizeId}
+            scope={state.scope}
             onChange={(p) => setState((s) => ({ ...s, ...p }))}
             onBack={() => go({ step: "intro" })}
             onNext={() => go({ step: "questions" })}
@@ -110,6 +113,7 @@ export default function RadarExperience() {
           <Questions
             qIndex={state.qIndex}
             answers={state.answers}
+            scope={state.scope}
             onAnswer={(id, level) => {
               setState((s) => {
                 const answers = { ...s.answers, [id]: level };
@@ -130,12 +134,13 @@ export default function RadarExperience() {
           <Gate
             sectorId={state.sectorId}
             sizeId={state.sizeId}
+            scope={state.scope}
             answers={state.answers}
             onBack={() => go({ step: "questions", qIndex: QUESTIONS.length - 1 })}
             onDone={(result, lead) => go({ step: "results", result, leadName: lead.name, leadPhone: lead.phone })}
           />
         ) : state.result ? (
-          <Results result={state.result} name={state.leadName} phone={state.leadPhone} onRestart={restart} />
+          <Results result={state.result} scope={state.scope} name={state.leadName} phone={state.leadPhone} onRestart={restart} />
         ) : (
           <Intro onStart={() => go({ step: "profile" })} resume={false} />
         )}
@@ -283,16 +288,23 @@ function Intro({ onStart, resume }: { onStart: () => void; resume: boolean }) {
 function Profile({
   sectorId,
   sizeId,
+  scope,
   onChange,
   onBack,
   onNext,
 }: {
   sectorId: string;
   sizeId: string;
+  scope: Scope;
   onChange: (p: Partial<State>) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
+  const scopeReady = parseScope(scope).ok;
+  const scopeOptions: [ScopeType, string, string][] = [
+    ["entreprise", "Toute l'entreprise", "Une vue d'ensemble de l'organisation."],
+    ["departement", "Un département", "Un service ou une équipe en particulier."],
+  ];
   return (
     <section className="max-w-3xl w-full mx-auto px-5 sm:px-8 py-10 sm:py-16">
       <p className="text-[13px] font-semibold uppercase tracking-[0.14em]" style={{ color: C.goldDeep }}>
@@ -346,9 +358,51 @@ function Profile({
         </div>
       </fieldset>
 
+      <fieldset className="mt-8">
+        <legend className="text-[15px] font-semibold mb-3">Périmètre du diagnostic</legend>
+        <div className="grid sm:grid-cols-2 gap-3">
+          {scopeOptions.map(([type, label, hint]) => {
+            const active = scope.type === type;
+            return (
+              <label
+                key={type}
+                className="rounded-xl p-4 cursor-pointer transition-all focus-within:ring-2"
+                style={{ background: C.paper, border: `1.5px solid ${active ? C.ink : C.line}`, boxShadow: active ? "0 2px 0 rgba(22,23,26,0.9)" : "none" }}
+              >
+                <input type="radio" name="scope" value={type} checked={active} onChange={() => onChange({ scope: { type, name: type === "entreprise" ? "" : scope.name } })} className="sr-only" />
+                <span className="font-semibold text-[15px]">{label}</span>
+                <span className="block text-[13px] mt-1" style={{ color: C.muted }}>
+                  {hint}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+        {scope.type === "departement" && (
+          <div className="mt-4">
+            <label htmlFor="scope-name" className="block text-[14px] font-semibold mb-1.5">
+              Nom du département
+            </label>
+            <input
+              id="scope-name"
+              type="text"
+              maxLength={DEPARTEMENT_NAME_MAX}
+              placeholder="Ex. Production, Comptabilité, Agence de Rabat"
+              className="w-full rounded-xl px-4 py-3 text-[15px] outline-none focus:ring-2 focus:ring-[#16171A]/80"
+              style={{ background: C.paper, border: `1.5px solid ${C.line}`, color: C.ink }}
+              value={scope.name}
+              onChange={(e) => onChange({ scope: { type: "departement", name: e.target.value } })}
+            />
+            <p className="mt-2 text-[13px]" style={{ color: C.muted }}>
+              Les questions et votre rapport porteront sur ce département.
+            </p>
+          </div>
+        )}
+      </fieldset>
+
       <div className="mt-10 flex items-center justify-between">
         <GhostButton onClick={onBack}>Retour</GhostButton>
-        <PrimaryButton onClick={onNext} disabled={!sectorId || !sizeId}>
+        <PrimaryButton onClick={onNext} disabled={!sectorId || !sizeId || !scopeReady}>
           Commencer les {QUESTIONS.length} questions
         </PrimaryButton>
       </div>
@@ -361,12 +415,14 @@ function Profile({
 function Questions({
   qIndex,
   answers,
+  scope,
   onAnswer,
   onBack,
   onJump,
 }: {
   qIndex: number;
   answers: Answers;
+  scope: Scope;
   onAnswer: (id: string, level: Level) => void;
   onBack: () => void;
   onJump: (i: number) => void;
@@ -450,12 +506,12 @@ function Questions({
           <p className="text-[13px] font-semibold uppercase tracking-[0.12em]" style={{ color: C.goldDeep }}>
             Axe {axisIndex + 1} · {axis.name}
           </p>
-          <h1 className="mt-3 text-2xl sm:text-[32px] font-bold tracking-[-0.03em] leading-tight text-balance">{q.prompt}</h1>
+          <h1 className="mt-3 text-2xl sm:text-[32px] font-bold tracking-[-0.03em] leading-tight text-balance">{adaptPrompt(q, scope)}</h1>
           <p className="mt-2 text-[14px] tabular-nums" style={{ color: C.muted }}>
             Question {qIndex + 1} sur {QUESTIONS.length} · choisissez la situation la plus proche de la vôtre
           </p>
 
-          <div role="radiogroup" aria-label={q.prompt} className="mt-7 flex flex-col gap-2.5">
+          <div role="radiogroup" aria-label={adaptPrompt(q, scope)} className="mt-7 flex flex-col gap-2.5">
             {q.levels.map((text, i) => {
               const level = (i + 1) as Level;
               const active = shown === level;
@@ -481,7 +537,7 @@ function Questions({
                     {level}
                   </span>
                   <span className="flex-1">
-                    <span className="block text-[15.5px] leading-snug">{text}</span>
+                    <span className="block text-[15.5px] leading-snug">{adaptText(text, scope)}</span>
                     <span className="block text-[12px] mt-1" style={{ color: active ? "rgba(255,255,255,0.6)" : "#8D9098" }}>
                       Niveau {level} · {MATURITY_LEVELS[i].name}
                     </span>
@@ -511,12 +567,14 @@ function Questions({
 function Gate({
   sectorId,
   sizeId,
+  scope,
   answers,
   onBack,
   onDone,
 }: {
   sectorId: string;
   sizeId: string;
+  scope: Scope;
   answers: Answers;
   onBack: () => void;
   onDone: (result: RadarResult, lead: Lead) => void;
@@ -546,7 +604,7 @@ function Gate({
       const res = await fetch("/api/radar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sectorId, sizeId, answers, lead, website }),
+        body: JSON.stringify({ sectorId, sizeId, scope, answers, lead, website }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 400 && data.fields) {
@@ -733,7 +791,7 @@ const LEVEL_MESSAGE: Record<Level, string> = {
   5: "Le digital est un avantage compétitif. L'enjeu est de garder l'avance et d'innover.",
 };
 
-function Results({ result, name, phone, onRestart }: { result: RadarResult; name: string; phone: string; onRestart: () => void }) {
+function Results({ result, scope, name, phone, onRestart }: { result: RadarResult; scope: Scope; name: string; phone: string; onRestart: () => void }) {
   const score = useCountUp(result.globalScore);
   const sector = getSector(result.sectorId);
   const [pdfState, setPdfState] = useState<"idle" | "busy" | "error">("idle");
@@ -744,7 +802,7 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
     setPdfState("busy");
     try {
       const { downloadRadarPdf } = await import("@/lib/radar/pdf");
-      await downloadRadarPdf(result, name);
+      await downloadRadarPdf(result, name, scope);
       setPdfState("idle");
     } catch {
       setPdfState("error");
@@ -775,6 +833,9 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
             <p className="mt-3 text-xl font-semibold tracking-[-0.02em]">
               Niveau {result.globalLevel} · {result.globalLevelName}
             </p>
+            <p className="mt-1 text-[14px]" style={{ color: "rgba(245,243,238,0.6)" }}>
+              Périmètre : {scopeLabel(scope)}
+            </p>
             {/* Échelle de maturité */}
             <div className="mt-5 grid grid-cols-5 gap-1.5 max-w-md" aria-hidden>
               {MATURITY_LEVELS.map((l) => (
@@ -787,7 +848,7 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
               ))}
             </div>
             <p className="mt-6 text-[16px] leading-relaxed max-w-lg" style={{ color: "rgba(245,243,238,0.75)" }}>
-              {LEVEL_MESSAGE[result.globalLevel]}
+              {adaptText(LEVEL_MESSAGE[result.globalLevel], scope)}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <PrimaryButton onClick={downloadPdf} disabled={pdfState === "busy"}>
@@ -893,9 +954,9 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
                       {i + 1}
                     </span>
                     <div className="min-w-0">
-                      <h3 className="font-semibold text-[16px] tracking-[-0.01em]">{item.title}</h3>
+                      <h3 className="font-semibold text-[16px] tracking-[-0.01em]">{adaptText(item.title, scope)}</h3>
                       <p className="mt-1 text-[14px] leading-relaxed" style={{ color: C.muted }}>
-                        {item.detail}
+                        {adaptText(item.detail, scope)}
                       </p>
                       <p className="mt-2.5 flex flex-wrap gap-2 text-[12px]">
                         <span className="rounded-full px-2.5 py-1" style={{ background: C.ivory }}>

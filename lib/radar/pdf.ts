@@ -4,6 +4,7 @@
  */
 import { AXES, MATURITY_LEVELS, OFFERS, REFERENCES, FRAMEWORK_VERSION, QUESTIONS } from "./framework.ts";
 import { getSector, type RadarResult } from "./scoring.ts";
+import { DEFAULT_SCOPE, adaptText, scopeLabel, type Scope } from "./scope.ts";
 import { company } from "../../config/company.ts";
 
 /** Les polices standard du PDF n'acceptent que le jeu Latin-1/WinAnsi : on normalise la typographie. */
@@ -27,7 +28,7 @@ const LINE: RGB = [228, 224, 214];
 const NIGHT: RGB = [11, 12, 14];
 const IVORY: RGB = [247, 245, 240];
 
-export async function downloadRadarPdf(result: RadarResult, recipientName: string) {
+export async function downloadRadarPdf(result: RadarResult, recipientName: string, scope: Scope = DEFAULT_SCOPE) {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const W = 210;
@@ -69,7 +70,7 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
   doc.text(t(`Résultats de ${recipientName}`), M, 34);
   font("normal", 9.5);
   color([200, 198, 192]);
-  doc.text(t(`Secteur : ${sector.label}  -  ${date}`), M, 41);
+  doc.text(t(`Secteur : ${sector.label}  -  Périmètre : ${scopeLabel(scope)}  -  ${date}`), M, 41);
 
   // Score global
   font("bold", 44);
@@ -191,7 +192,7 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
     doc.text(String(i + 1), M + 6, y + 7.7, { align: "center" });
     font("bold", 10.5);
     color(INK);
-    doc.text(t(item.title), M + 13, y + 7.5);
+    doc.text(t(adaptText(item.title, scope)), M + 13, y + 7.5);
     font("normal", 8);
     color(GOLD_DEEP);
     doc.text(t(`${item.horizon}  -  ${OFFERS[item.offer].name}`), W - M - 4, y + 7.5, { align: "right" });

@@ -42,6 +42,11 @@ export interface Question {
   criterion: string;
   /** Question posée au répondant. */
   prompt: string;
+  /**
+   * Variante quand le périmètre est un département (`{departement}` est remplacé par son nom),
+   * pour les cas où la grammaire ne suffit pas (accord du verbe). Sinon, `prompt` est adapté.
+   */
+  promptDepartement?: string;
   /** Les 5 niveaux, du niveau 1 (index 0) au niveau 5 (index 4). */
   levels: [string, string, string, string, string];
   /** Domaine précis du référentiel auquel le critère se rattache. */
@@ -168,6 +173,7 @@ export const QUESTIONS: Question[] = [
     axis: "digitalisation",
     criterion: "Stratégie digitale",
     prompt: "Votre organisation a-t-elle une stratégie digitale ?",
+    promptDepartement: "Le département {departement} a-t-il une stratégie digitale ?",
     levels: [
       "Aucune réflexion formalisée sur le digital.",
       "Quelques initiatives ponctuelles, portées par des individus.",
@@ -332,6 +338,7 @@ export const QUESTIONS: Question[] = [
     axis: "data",
     criterion: "Gouvernance des données",
     prompt: "Qui est responsable des données de l'organisation (clients, produits, patients, finances) ?",
+    promptDepartement: "Qui est responsable des données du département {departement} (clients, produits, patients, finances) ?",
     levels: [
       "Personne : chacun gère ses propres fichiers.",
       "Des responsabilités informelles, selon les personnes.",

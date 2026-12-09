@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { AXES, OFFERS, QUESTIONS, REFERENCES, SECTORS, type Level } from "./framework.ts";
 import { computeRadar, levelToScore, missingAnswers, scoreToLevel, type Answers } from "./scoring.ts";
 import { parseSubmission } from "./validation.ts";
+import { adaptPrompt, adaptText, parseScope, scopeLabel } from "./scope.ts";
 
 const all = (level: Level): Answers => Object.fromEntries(QUESTIONS.map((q) => [q.id, level]));
 
@@ -121,6 +122,27 @@ test("les informations particulières sont facultatives, nettoyées et bornées"
   const tooLong = parseSubmission({ ...base, lead: { ...base.lead, notes: "x".repeat(1001) } });
   assert.equal(tooLong.ok, false);
   if (!tooLong.ok) assert.ok("notes" in tooLong.errors);
+});
+
+test("le périmètre : entreprise par défaut, département avec un nom valide", () => {
+  assert.deepEqual(parseScope(undefined), { ok: true, value: { type: "entreprise", name: "" } });
+  assert.deepEqual(parseScope({ type: "departement", name: "  Production  " }), { ok: true, value: { type: "departement", name: "Production" } });
+  assert.equal(parseScope({ type: "departement", name: "A" }).ok, false, "nom trop court");
+  assert.equal(parseScope({ type: "departement", name: "x".repeat(61) }).ok, false, "nom trop long");
+  assert.equal(parseScope({ type: "pays" }).ok, false);
+  assert.equal(scopeLabel({ type: "entreprise", name: "" }), "Toute l'entreprise");
+});
+
+test("les questions et réponses s'adaptent au département", () => {
+  const dept = { type: "departement" as const, name: "Comptabilité" };
+  const q = QUESTIONS.find((x) => x.id === "D1")!;
+  assert.equal(adaptPrompt(q, dept), "Le département « Comptabilité » a-t-il une stratégie digitale ?");
+  assert.equal(adaptPrompt(q, { type: "entreprise", name: "" }), q.prompt, "pas de changement pour l'entreprise");
+  assert.equal(adaptText("Votre organisation pilote son digital.", dept), "Votre département « Comptabilité » pilote son digital.");
+  assert.equal(adaptText("Pratiques définies dans l'organisation.", dept), "Pratiques définies dans le département « Comptabilité ».");
+  const data = QUESTIONS.find((x) => x.axis === "data" && x.promptDepartement)!;
+  assert.match(adaptPrompt(data, dept), /données du département « Comptabilité »/);
+  for (const x of QUESTIONS) assert.ok(!adaptPrompt(x, dept).includes("{departement}"), x.id);
 });
 
 test("la validation serveur rejette les valeurs hors échelle et les champs invalides", () => {
