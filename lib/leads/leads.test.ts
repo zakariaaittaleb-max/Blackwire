@@ -88,6 +88,16 @@ const radarPayload = {
   },
 };
 
+test("les informations particulières arrivent dans l'e-mail, échappées", () => {
+  const p = parsePayload({ ...radarPayload, message: "Deux sites <i>Tanger</i> & Rabat" })!;
+  assert.equal(p.message, "Deux sites <i>Tanger</i> & Rabat");
+  const { html } = renderEmail(p);
+  assert.ok(html.includes("Informations particulières"));
+  assert.ok(html.includes("Deux sites &lt;i&gt;Tanger&lt;/i&gt; &amp; Rabat"));
+  assert.ok(!html.includes("<i>Tanger</i>"));
+  assert.ok(!renderEmail(parsePayload(radarPayload)!).html.includes("Informations particulières"), "sans texte, pas de ligne");
+});
+
 test("la validation nettoie la charge utile et refuse l'inexploitable", () => {
   const p = parsePayload(radarPayload)!;
   assert.equal(p.email, "amina@example.ma");

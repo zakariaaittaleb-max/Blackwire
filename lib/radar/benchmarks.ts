@@ -110,7 +110,7 @@ function ueSector(global: BenchmarkValue, extra: Source[] = [], axisNotes: Parti
   const axes = Object.fromEntries(
     (Object.keys(UE_ALL.axes) as AxisId[]).map((a) => {
       const value = clamp(UE_ALL.axes[a].value * ratio);
-      const note = `Dimension UE (${UE_ALL.axes[a].value}) mise à l'échelle du score du secteur (${global.value} / 40) : le JRC ne publie pas les dimensions par secteur.${axisNotes[a] ? ` ${axisNotes[a]}` : ""}`;
+      const note = `Dimension UE (${UE_ALL.axes[a].value}) mise à l'échelle du score du secteur (${String(global.value).replace(".", ",")} / 40) : le JRC ne publie pas les dimensions par secteur.${axisNotes[a] ? ` ${axisNotes[a]}` : ""}`;
       return [a, est(value, clamp(value - 5), clamp(value + 5), note)];
     }),
   ) as Record<AxisId, BenchmarkValue>;
@@ -162,13 +162,26 @@ export const ZONES: ZoneBenchmarks[] = [
         0,
         "Sources contradictoires : automobile et habillement au-dessus de la moyenne, sidérurgie, agroalimentaire et cuir en dessous (FAT 2024) ; électrique et électronique très au-dessus, chimie et agroalimentaire légèrement au-dessus (HCP 2019). Repère Maroc global, fourchette ±10.",
       ),
+      logistique: marocSector(0, MA_NONE),
+      agro: marocSector(
+        0,
+        "Sources contradictoires : agroalimentaire sous la médiane (FAT 2024), légèrement au-dessus de la moyenne (HCP 2019). Repère Maroc global, fourchette ±10.",
+      ),
+      btp: marocSector(
+        -3,
+        "−3 points sur chaque axe : la construction a l'écart le plus défavorable de l'indice d'intégration des TIC, plus de 7 points sous la moyenne de 100 (HCP 2019). La source ne dit pas sur quel axe porte l'écart.",
+      ),
+      hotellerie: marocSector(
+        3,
+        "+3 points sur chaque axe : l'hébergement fait partie des secteurs au-dessus de la moyenne de sophistication technologique (FAT 2024). Une seule source ; elle ne dit pas sur quel axe porte l'écart.",
+      ),
       retail: marocSector(
         -3,
         "−3 points sur chaque axe : le commerce est sous la médiane de sophistication technologique (FAT 2024) et sous la moyenne d'intégration des TIC (HCP 2019). Aucune des deux sources ne dit sur quel axe porte l'écart.",
       ),
       services: marocSector(
         0,
-        "Sources contradictoires : hébergement et autres services au-dessus de la moyenne (FAT 2024), services non financiers en dessous (HCP 2019). Repère Maroc global, fourchette ±10.",
+        "Sources contradictoires : autres services au-dessus de la moyenne (FAT 2024), services non financiers en dessous (HCP 2019). Repère Maroc global, fourchette ±10.",
       ),
       autre: marocSector(0, MA_NONE),
     },
@@ -186,13 +199,17 @@ export const ZONES: ZoneBenchmarks[] = [
         { ia: "30,5 % des entreprises de ce secteur utilisent l'IA, contre 13,5 % en moyenne (Eurostat 2024) : écart non convertible en points." },
       ),
       industrie: ueSector(
-        lu(43, "Industrie manufacturière (NACE C) : 43 sur 100, 1 640 évaluations (JRC, figures 30 et 31, lu sur le graphique) ; transport et entreposage (NACE H) : 37,5."),
+        lu(43, "Industrie manufacturière (NACE C) : 43 sur 100, 1 640 évaluations (JRC, figures 30 et 31, lu sur le graphique)."),
         [EUROSTAT_DII],
       ),
-      retail: ueSector(lu(39, "Commerce de gros et de détail (NACE G) : 39 sur 100, environ 800 évaluations (JRC, figures 30 et 31, lu sur le graphique).")),
-      services: ueSector(
-        est(37, 34, 40, "Moyenne des services administratifs et de soutien (37,3), de l'éducation (37,8) et des autres services (35,7) (JRC, figure 30) ; le secteur public est évalué à part et n'est pas publié par secteur."),
+      logistique: ueSector(lu(37.5, "Transport et entreposage (NACE H) : 37,5 sur 100, environ 150 évaluations (JRC, figures 30 et 31, lu sur le graphique).")),
+      agro: ueSector(
+        est(43, 35, 45, "Le JRC ne publie que l'agriculture (NACE A, 25,5), un autre métier : repère de l'industrie manufacturière (NACE C, 43), dont relève la transformation alimentaire."),
       ),
+      btp: ueSector(lu(35.6, "Construction (NACE F) : 35,6 sur 100, environ 300 évaluations (JRC, figures 30 et 31, lu sur le graphique) ; l'immobilier n'est pas publié.")),
+      hotellerie: ueSector(lu(35.7, "Hébergement et restauration (NACE I) : 35,7 sur 100, environ 140 évaluations (JRC, figures 30 et 31, lu sur le graphique).")),
+      retail: ueSector(lu(39, "Commerce de gros et de détail (NACE G) : 39 sur 100, environ 800 évaluations (JRC, figures 30 et 31, lu sur le graphique).")),
+      services: ueSector(lu(37.3, "Services administratifs et de soutien (NACE N) : 37,3 sur 100, environ 200 évaluations (JRC, figures 30 et 31, lu sur le graphique).")),
       autre: ueSector(lu(40, "Moyenne de toutes les PME évaluées (JRC, tableau 2).")),
     },
     sectorPending: "Moyennes sectorielles publiées par le JRC (figures 30 et 31 du rapport EUR 40272).",

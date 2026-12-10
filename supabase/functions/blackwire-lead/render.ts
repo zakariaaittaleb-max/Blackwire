@@ -12,6 +12,7 @@ export interface RadarSummary {
   sizeId: string;
   sectorLabel: string;
   sizeLabel: string;
+  scope: { type: "entreprise" | "departement"; name: string; label: string };
   frameworkVersion: string;
   globalScore: number;
   globalLevel: number;
@@ -87,12 +88,19 @@ export function parsePayload(input: unknown): LeadPayload | null {
   if (source === "radar") {
     const x = (typeof r.radar === "object" && r.radar !== null ? r.radar : null) as Record<string, unknown> | null;
     if (!x || !p.phone) return null;
+    const sc = (typeof x.scope === "object" && x.scope !== null ? x.scope : {}) as Record<string, unknown>;
+    const scopeType = sc.type === "departement" ? "departement" : "entreprise";
     const topOffer: OfferKey = typeof x.topOffer === "string" && Object.hasOwn(OFFER_TAG, x.topOffer) ? (x.topOffer as OfferKey) : "audit";
     p.radar = {
       sectorId: str(x.sectorId, 40),
       sizeId: str(x.sizeId, 40),
       sectorLabel: str(x.sectorLabel, 80),
       sizeLabel: str(x.sizeLabel, 80),
+      scope: {
+        type: scopeType,
+        name: scopeType === "departement" ? str(sc.name, 60) : "",
+        label: str(sc.label, 120) || "Toute l'entreprise",
+      },
       frameworkVersion: str(x.frameworkVersion, 20),
       globalScore: num(x.globalScore, 0, 100),
       globalLevel: Math.round(num(x.globalLevel, 1, 5)),
@@ -142,6 +150,8 @@ function radarHtml(p: LeadPayload, r: RadarSummary): string {
       ${row("E-mail", `<a href="mailto:${e(p.email)}">${e(p.email)}</a>`)}
       ${row("Rendez-vous souhaité", p.rdvMode ? RDV_LABEL[p.rdvMode] : "")}
       ${row("Secteur · taille", `${e(r.sectorLabel)} · ${e(r.sizeLabel)}`)}
+      ${row("Périmètre", e(r.scope.label))}
+      ${p.message ? row("Informations particulières", `<span style="white-space:pre-wrap">${e(p.message)}</span>`) : ""}
     </table>
     <h3 style="margin:16px 0 6px">Scores par axe</h3>
     <table style="border-collapse:collapse;width:100%">${axes}</table>
@@ -170,7 +180,7 @@ export function renderEmail(p: LeadPayload): { fromName: string; subject: string
   if (p.source === "radar" && p.radar) {
     return {
       fromName: "Radar Digital Blackwire",
-      subject: `[Radar Digital] ${p.name} | ${Math.round(p.radar.globalScore)}/100 | à rappeler`,
+      subject: `[Radar Digital] ${p.name} | ${p.radar.scope.type === "departement" ? `${p.radar.scope.name} | ` : ""}${Math.round(p.radar.globalScore)}/100 | à rappeler`,
       html: radarHtml(p, p.radar),
     };
   }
@@ -241,6 +251,8 @@ export function toLeadRow(p: LeadPayload) {
     rdv_mode: p.rdvMode ?? null,
     subject: p.subject ?? null,
     message: p.message ?? null,
+    scope_type: r?.scope.type ?? null,
+    scope_name: r?.scope.type === "departement" ? r.scope.name : null,
     consent: p.consent,
     sector_id: r?.sectorId ?? null,
     size_id: r?.sizeId ?? null,

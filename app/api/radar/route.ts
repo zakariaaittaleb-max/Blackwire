@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { processLead, type RadarSummary } from "@/lib/leads";
 import { AXES, COMPANY_SIZES, FRAMEWORK_VERSION, OFFERS, QUESTIONS } from "@/lib/radar/framework";
 import { computeRadar, getSector, type RadarResult } from "@/lib/radar/scoring";
+import { adaptText, scopeLabel } from "@/lib/radar/scope";
 import { parseSubmission, type Submission } from "@/lib/radar/validation";
 
 /** Récapitulatif transmis à l'Edge Function (qui rend l'e-mail et la piste Odoo). */
@@ -13,12 +14,18 @@ function radarSummary(sub: Submission, result: RadarResult): RadarSummary {
     sizeId: sub.sizeId,
     sectorLabel: sector.label,
     sizeLabel: COMPANY_SIZES.find((s) => s.id === sub.sizeId)?.label ?? sub.sizeId,
+    scope: { type: sub.scope.type, name: sub.scope.name, label: scopeLabel(sub.scope) },
     frameworkVersion: FRAMEWORK_VERSION,
     globalScore: result.globalScore,
     globalLevel: result.globalLevel,
     globalLevelName: result.globalLevelName,
     axes: result.axes.map((a) => ({ id: a.axis, name: a.name, score: a.score, levelName: a.levelName })),
-    roadmap: result.roadmap.map((r) => ({ questionId: r.questionId, title: r.title, horizon: r.horizon, offerName: OFFERS[r.offer].name })),
+    roadmap: result.roadmap.map((r) => ({
+      questionId: r.questionId,
+      title: adaptText(r.title, sub.scope),
+      horizon: r.horizon,
+      offerName: OFFERS[r.offer].name,
+    })),
     answers: QUESTIONS.map((q) => ({ id: q.id, criterion: q.criterion, level: sub.answers[q.id] })),
     topOffer,
     topOfferName: OFFERS[topOffer].name,
@@ -58,6 +65,7 @@ export async function POST(request: Request) {
     phone: lead.phone,
     role: lead.role,
     rdvMode: lead.rdvMode,
+    message: lead.notes || undefined,
     consent: lead.consent,
     radar: radarSummary(submission, result),
   });

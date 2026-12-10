@@ -5,6 +5,7 @@
  */
 import { COMPANY_SIZES, QUESTIONS, ROLES, SECTORS } from "./framework.ts";
 import { isLevel, type Answers } from "./scoring.ts";
+import { DEFAULT_SCOPE, parseScope, type Scope } from "./scope.ts";
 
 export type RdvMode = "visio" | "presentiel" | "indifferent";
 
@@ -14,17 +15,23 @@ export interface Lead {
   phone: string;
   role: string;
   rdvMode: RdvMode;
+  /** Informations particulières, facultatives (1 000 caractères au plus). */
+  notes: string;
   consent: boolean;
 }
+
+/** Longueur maximale des informations particulières. */
+export const NOTES_MAX = 1000;
 
 export interface Submission {
   sectorId: string;
   sizeId: string;
+  scope: Scope;
   answers: Answers;
   lead: Lead;
 }
 
-export type FieldErrors = Partial<Record<keyof Lead | "sectorId" | "sizeId" | "answers", string>>;
+export type FieldErrors = Partial<Record<keyof Lead | "sectorId" | "sizeId" | "scope" | "answers", string>>;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -46,6 +53,7 @@ export function validateLead(lead: Partial<Lead>): FieldErrors {
   if (!isValidPhone(lead.phone ?? "")) errors.phone = "Indiquez un numéro valide, par exemple 06 12 34 56 78 ou +212 6 12 34 56 78.";
   if (!ROLES.includes((lead.role ?? "") as (typeof ROLES)[number])) errors.role = "Choisissez votre fonction.";
   if (!["visio", "presentiel", "indifferent"].includes(lead.rdvMode ?? "")) errors.rdvMode = "Choisissez un format de rendez-vous.";
+  if ((lead.notes ?? "").trim().length > NOTES_MAX) errors.notes = `Ce texte dépasse ${NOTES_MAX} caractères.`;
   if (lead.consent !== true) errors.consent = "Votre accord est nécessaire pour recevoir vos résultats et être rappelé.";
   return errors;
 }
@@ -60,6 +68,11 @@ export function parseSubmission(input: unknown): { ok: true; value: Submission }
 
   const sizeId = String(raw.sizeId ?? "");
   if (!COMPANY_SIZES.some((s) => s.id === sizeId)) errors.sizeId = "Taille d'organisation inconnue.";
+
+  // Sans périmètre explicite (sessions antérieures), le diagnostic porte sur toute l'entreprise.
+  const scopeRes = parseScope(raw.scope);
+  const scope: Scope = scopeRes.ok ? scopeRes.value : DEFAULT_SCOPE;
+  if (!scopeRes.ok) errors.scope = scopeRes.error;
 
   const rawAnswers = (typeof raw.answers === "object" && raw.answers !== null ? raw.answers : {}) as Record<string, unknown>;
   const answers: Answers = {};
@@ -76,10 +89,11 @@ export function parseSubmission(input: unknown): { ok: true; value: Submission }
     phone: normalizePhone(String(rawLead.phone ?? "")),
     role: String(rawLead.role ?? ""),
     rdvMode: String(rawLead.rdvMode ?? "") as RdvMode,
+    notes: String(rawLead.notes ?? "").trim(),
     consent: rawLead.consent === true,
   };
   Object.assign(errors, validateLead(lead));
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, value: { sectorId, sizeId, answers, lead } };
+  return { ok: true, value: { sectorId, sizeId, scope, answers, lead } };
 }
