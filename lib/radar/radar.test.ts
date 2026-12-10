@@ -6,10 +6,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AXES, OFFERS, QUESTIONS, REFERENCES, SECTORS, type Level } from "./framework.ts";
 import { computeRadar, levelToScore, missingAnswers, scoreToLevel, type Answers } from "./scoring.ts";
-import { parseSubmission } from "./validation.ts";
+import { parseSubmission, sectorDisplayLabel, isValidPhone } from "./validation.ts";
 import { adaptPrompt, adaptText, parseScope, scopeLabel } from "./scope.ts";
 import { composePhone, COUNTRIES, countryByIso } from "./phone.ts";
-import { isValidPhone } from "./validation.ts";
 
 const all = (level: Level): Answers => Object.fromEntries(QUESTIONS.map((q) => [q.id, level]));
 
@@ -231,4 +230,27 @@ test("la migration Supabase des repères correspond à lib/radar/benchmarks.ts",
   const sql = readFileSync(new URL(file!, dir), "utf8");
   const insert = sql.slice(sql.indexOf("insert into blackwire.benchmarks")).trim();
   assert.equal(insert, benchmarksSql().trim(), "relancer npm run benchmarks:sql et mettre à jour la migration");
+});
+
+test("secteur « Autre » : précision obligatoire, nettoyée et bornée", () => {
+  const base = {
+    sectorId: "autre",
+    sizeId: "1-9",
+    answers: all(3),
+    lead: { name: "Karim", email: "karim@exemple.ma", phone: "0612345678", role: "Dirigeant / Gérant", rdvMode: "visio", consent: true },
+  };
+  const missing = parseSubmission(base);
+  assert.equal(missing.ok, false);
+  if (!missing.ok) assert.ok("sectorOther" in missing.errors);
+
+  const ok = parseSubmission({ ...base, sectorOther: "  Énergie   solaire " });
+  assert.equal(ok.ok, true);
+  if (ok.ok) assert.equal(ok.value.sectorOther, "Énergie solaire");
+  assert.equal(parseSubmission({ ...base, sectorOther: "x".repeat(61) }).ok, false, "trop long");
+
+  const sante = parseSubmission({ ...base, sectorId: "sante", sectorOther: "ignoré" });
+  assert.equal(sante.ok, true);
+  if (sante.ok) assert.equal(sante.value.sectorOther, "", "ignorée hors « Autre »");
+  assert.equal(sectorDisplayLabel("Autre secteur", "autre", "Énergie"), "Autre : Énergie");
+  assert.equal(sectorDisplayLabel("Santé", "sante", ""), "Santé");
 });

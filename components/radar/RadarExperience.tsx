@@ -19,7 +19,7 @@ import {
   type OfferId,
 } from "@/lib/radar/framework";
 import { computeRadar, getSector, missingAnswers, type Answers, type RadarResult } from "@/lib/radar/scoring";
-import { NOTES_MAX, validateLead, type FieldErrors, type Lead, type RdvMode } from "@/lib/radar/validation";
+import { NOTES_MAX, SECTOR_OTHER_MAX, parseSectorOther, validateLead, type FieldErrors, type Lead, type RdvMode } from "@/lib/radar/validation";
 import { DEFAULT_SCOPE, DEPARTEMENT_NAME_MAX, adaptPrompt, adaptText, parseScope, scopeLabel, type Scope, type ScopeType } from "@/lib/radar/scope";
 import { COUNTRIES, DEFAULT_COUNTRY_ISO, composePhone, countryByIso } from "@/lib/radar/phone";
 import { company, whatsappUrl } from "@/config/company";
@@ -31,6 +31,8 @@ type Step = "intro" | "profile" | "questions" | "gate" | "results";
 interface State {
   step: Step;
   sectorId: string;
+  /** Précision du secteur « Autre ». */
+  sectorOther: string;
   sizeId: string;
   scope: Scope;
   answers: Answers;
@@ -41,7 +43,7 @@ interface State {
 }
 
 const STORAGE_KEY = "bw-radar-v1";
-const INITIAL: State = { step: "intro", sectorId: "", sizeId: "", scope: DEFAULT_SCOPE, answers: {}, qIndex: 0, result: null, leadName: "", leadPhone: "" };
+const INITIAL: State = { step: "intro", sectorId: "", sectorOther: "", sizeId: "", scope: DEFAULT_SCOPE, answers: {}, qIndex: 0, result: null, leadName: "", leadPhone: "" };
 
 const C = {
   ivory: "#F7F5F0",
@@ -101,10 +103,11 @@ export default function RadarExperience() {
       <TopBar step={state.step} dark={dark} answered={Object.keys(state.answers).length} />
       <main className="flex-1 flex flex-col">
         {state.step === "intro" ? (
-          <Intro onStart={() => go({ step: state.sectorId && state.sizeId && parseScope(state.scope).ok ? "questions" : "profile" })} resume={Object.keys(state.answers).length > 0} />
+          <Intro onStart={() => go({ step: state.sectorId && state.sizeId && parseScope(state.scope).ok && parseSectorOther(state.sectorId, state.sectorOther ?? "").ok ? "questions" : "profile" })} resume={Object.keys(state.answers).length > 0} />
         ) : state.step === "profile" ? (
           <Profile
             sectorId={state.sectorId}
+            sectorOther={state.sectorOther ?? ""}
             sizeId={state.sizeId}
             scope={state.scope}
             onChange={(p) => setState((s) => ({ ...s, ...p }))}
@@ -135,6 +138,7 @@ export default function RadarExperience() {
         ) : state.step === "gate" ? (
           <Gate
             sectorId={state.sectorId}
+            sectorOther={state.sectorOther ?? ""}
             sizeId={state.sizeId}
             scope={state.scope}
             answers={state.answers}
@@ -289,6 +293,7 @@ function Intro({ onStart, resume }: { onStart: () => void; resume: boolean }) {
 
 function Profile({
   sectorId,
+  sectorOther,
   sizeId,
   scope,
   onChange,
@@ -296,6 +301,7 @@ function Profile({
   onNext,
 }: {
   sectorId: string;
+  sectorOther: string;
   sizeId: string;
   scope: Scope;
   onChange: (p: Partial<State>) => void;
@@ -303,6 +309,7 @@ function Profile({
   onNext: () => void;
 }) {
   const scopeReady = parseScope(scope).ok;
+  const sectorReady = !!sectorId && parseSectorOther(sectorId, sectorOther).ok;
   const scopeOptions: [ScopeType, string, string][] = [
     ["entreprise", "Toute l'entreprise", "Une vue d'ensemble de l'organisation."],
     ["departement", "Un département", "Un service ou une équipe en particulier."],
@@ -339,6 +346,23 @@ function Profile({
             );
           })}
         </div>
+        {sectorId === "autre" && (
+          <div className="mt-4">
+            <label htmlFor="sector-other" className="block text-[14px] font-semibold mb-1.5">
+              Précisez votre secteur
+            </label>
+            <input
+              id="sector-other"
+              type="text"
+              maxLength={SECTOR_OTHER_MAX}
+              placeholder="Ex. Énergie, Éducation privée, Pêche"
+              className="w-full rounded-xl px-4 py-3 text-[15px] outline-none focus:ring-2 focus:ring-[#16171A]/80"
+              style={{ background: C.paper, border: `1.5px solid ${C.line}`, color: C.ink }}
+              value={sectorOther}
+              onChange={(e) => onChange({ sectorOther: e.target.value })}
+            />
+          </div>
+        )}
       </fieldset>
 
       <fieldset className="mt-8">
@@ -404,7 +428,7 @@ function Profile({
 
       <div className="mt-10 flex items-center justify-between">
         <GhostButton onClick={onBack}>Retour</GhostButton>
-        <PrimaryButton onClick={onNext} disabled={!sectorId || !sizeId || !scopeReady}>
+        <PrimaryButton onClick={onNext} disabled={!sectorReady || !sizeId || !scopeReady}>
           Commencer les {QUESTIONS.length} questions
         </PrimaryButton>
       </div>
@@ -568,6 +592,7 @@ function Questions({
 
 function Gate({
   sectorId,
+  sectorOther,
   sizeId,
   scope,
   answers,
@@ -575,6 +600,7 @@ function Gate({
   onDone,
 }: {
   sectorId: string;
+  sectorOther: string;
   sizeId: string;
   scope: Scope;
   answers: Answers;
@@ -609,7 +635,7 @@ function Gate({
       const res = await fetch("/api/radar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sectorId, sizeId, scope, answers, lead: fullLead, website }),
+        body: JSON.stringify({ sectorId, sectorOther, sizeId, scope, answers, lead: fullLead, website }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 400 && data.fields) {
@@ -741,23 +767,31 @@ function Gate({
           {/* Champ piège pour les robots, invisible pour les humains */}
           <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" aria-hidden />
 
-          <label className="flex items-start gap-3 text-[13px] leading-relaxed cursor-pointer" style={{ color: C.muted }}>
-            <input
-              id="lead-consent"
-              type="checkbox"
-              checked={lead.consent}
-              onChange={(e) => set("consent", e.target.checked)}
-              className="mt-1 w-4 h-4 shrink-0 accent-[#16171A] cursor-pointer"
-            />
-            <span>
-              J&apos;accepte que Blackwire utilise ces informations pour m&apos;envoyer mes résultats et me recontacter au sujet de ce diagnostic, conformément à la loi 09-08 relative à la protection des données personnelles. Je peux exercer mes droits d&apos;accès, de rectification et d&apos;opposition à tout moment (voir la{" "}
-              <a href="/politique-confidentialite" target="_blank" className="underline underline-offset-2" style={{ color: C.ink }}>
-                politique de confidentialité
-              </a>
-              ).
-              {errors.consent && <span className="block mt-1 font-medium" style={{ color: "#B42318" }}>{errors.consent}</span>}
-            </span>
-          </label>
+          <div className="text-[13px] leading-relaxed" style={{ color: C.muted }}>
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                id="lead-consent"
+                type="checkbox"
+                checked={lead.consent}
+                onChange={(e) => set("consent", e.target.checked)}
+                className="mt-1 w-4 h-4 shrink-0 accent-[#16171A] cursor-pointer"
+              />
+              <span>J&apos;accepte que Blackwire me recontacte au sujet de ce diagnostic.</span>
+            </label>
+            <details className="ml-7 mt-1">
+              <summary className="cursor-pointer underline underline-offset-2 w-fit" style={{ color: C.ink }}>
+                En savoir plus
+              </summary>
+              <p className="mt-1">
+                Vos informations servent uniquement à vous envoyer vos résultats et à vous recontacter au sujet de ce diagnostic, conformément à la loi 09-08 relative à la protection des données personnelles. Vous pouvez exercer vos droits d&apos;accès, de rectification et d&apos;opposition à tout moment (voir la{" "}
+                <a href="/politique-confidentialite" target="_blank" className="underline underline-offset-2" style={{ color: C.ink }}>
+                  politique de confidentialité
+                </a>
+                ).
+              </p>
+            </details>
+            {errors.consent && <span className="block mt-1 ml-7 font-medium" style={{ color: "#B42318" }}>{errors.consent}</span>}
+          </div>
 
           {status === "error" && (
             <p role="alert" className="rounded-xl px-4 py-3 text-[14px]" style={{ background: "#FEF3F2", color: "#B42318" }}>

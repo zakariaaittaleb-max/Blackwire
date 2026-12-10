@@ -118,15 +118,15 @@ export const REFERENCES: Reference[] = [
 export const AXES: Axis[] = [
   {
     id: "digitalisation",
-    name: "Digitalisation",
-    short: "Digital",
+    name: "Stratégie & processus digitaux",
+    short: "Stratégie",
     description: "Stratégie, échanges électroniques, dématérialisation des processus et relation client en ligne.",
     references: ["eu-dma"],
     offer: "audit",
   },
   {
     id: "infrastructure",
-    name: "Infrastructure & systèmes",
+    name: "Infrastructure digitale",
     short: "Infra",
     description: "ERP et socle applicatif, réseau et câblage structuré, hébergement et sauvegardes, sécurité technique.",
     references: ["eu-dma", "eurostat-dii", "iso-11801", "iso-27001"],
@@ -167,7 +167,7 @@ export const MATURITY_LEVELS: { level: Level; name: string; summary: string }[] 
 ];
 
 export const QUESTIONS: Question[] = [
-  // ───────────── Axe 1 — Digitalisation (EU DMA, dim. 1 & 2) ─────────────
+  // ───────────── Axe 1 — Stratégie & processus digitaux (EU DMA, dim. 1 & 2) ─────────────
   {
     id: "D1",
     axis: "digitalisation",
@@ -250,7 +250,7 @@ export const QUESTIONS: Question[] = [
     },
   },
 
-  // ───────────── Axe 2 — Infrastructure & systèmes (EU DMA dim. 2, Eurostat DII, ISO/IEC 11801, ISO/IEC 27001) ─────────────
+  // ───────────── Axe 2 — Infrastructure digitale (EU DMA dim. 2, Eurostat DII, ISO/IEC 11801, ISO/IEC 27001) ─────────────
   {
     id: "INF1",
     axis: "infrastructure",

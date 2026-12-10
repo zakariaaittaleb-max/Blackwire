@@ -174,3 +174,11 @@ test("fonction injoignable : le lead n'est pas reçu, sans planter", async () =>
     delete process.env.SUPABASE_URL;
   }
 });
+
+test("la précision du secteur « Autre » est gardée et enregistrée", () => {
+  const p = parsePayload({ ...radarPayload, radar: { ...radarPayload.radar, sectorId: "autre", sectorLabel: "Autre : Énergie", sectorOther: "Énergie" } })!;
+  assert.equal(p.radar!.sectorOther, "Énergie");
+  assert.equal(toLeadRow(p).sector_other, "Énergie");
+  assert.ok(renderEmail(p).html.includes("Autre : Énergie"));
+  assert.equal(toLeadRow(parsePayload(radarPayload)!).sector_other, null, "vide hors « Autre »");
+});
