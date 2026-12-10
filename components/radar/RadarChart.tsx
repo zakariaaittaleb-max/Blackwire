@@ -8,8 +8,28 @@ export interface RadarDatum {
   score: number;
 }
 
+/** Repère de comparaison tracé en contour, sans remplissage. */
+export interface RadarOverlay {
+  id: string;
+  label: string;
+  /** Un score sur 100 par axe, dans l'ordre de `data`. */
+  scores: number[];
+  /** "primary" : tirets longs, couleur encre ; "secondary" : pointillés, couleur atténuée. */
+  variant: "primary" | "secondary";
+}
+
+export const OVERLAY_DASH: Record<RadarOverlay["variant"], string> = { primary: "7 5", secondary: "1.5 4.5" };
+
+/** Couleur d'un repère selon le fond, reprise de la palette du radar. */
+export function overlayColor(variant: RadarOverlay["variant"], tone: "dark" | "light"): string {
+  if (variant === "primary") return tone === "dark" ? "#F5F3EE" : "#16171A";
+  return tone === "dark" ? "rgba(245,243,238,0.6)" : "#6B6E76";
+}
+
 interface Props {
   data: RadarDatum[];
+  /** Repères de comparaison (Maroc, UE…), tracés en contour sous les libellés. */
+  overlays?: RadarOverlay[];
   size?: number;
   /** "dark" : sur fond nuit (cockpit) ; "light" : sur fond ivoire. */
   tone?: "dark" | "light";
@@ -30,6 +50,7 @@ const RING_LABELS = ["Initial", "Géré", "Défini", "Mesuré", "Optimisé"];
  */
 export default function RadarChart({
   data,
+  overlays = [],
   size = 420,
   tone = "dark",
   showValues = true,
@@ -86,6 +107,21 @@ export default function RadarChart({
           })}
         </motion.g>
 
+        {/* Repères de comparaison : contour seul, pour laisser le tracé du répondant au premier plan */}
+        {overlays.map((o) => (
+          <polygon
+            key={o.id}
+            data-overlay={o.id}
+            points={o.scores.map((v, i) => point(i, Math.max(v, 4)).join(",")).join(" ")}
+            fill="none"
+            stroke={overlayColor(o.variant, tone)}
+            strokeWidth={1.6}
+            strokeDasharray={OVERLAY_DASH[o.variant]}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))}
+
         {/* Libellés des anneaux, le long du premier rayon */}
         {RINGS.map((v, idx) => {
           const [x, y] = point(0, v - 10);
@@ -130,11 +166,27 @@ export default function RadarChart({
       </svg>
       <table className="sr-only">
         <caption>{title}</caption>
+        {overlays.length > 0 && (
+          <thead>
+            <tr>
+              <th scope="col">Axe</th>
+              <th scope="col">Score</th>
+              {overlays.map((o) => (
+                <th key={o.id} scope="col">
+                  Repère {o.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
         <tbody>
-          {data.map((d) => (
+          {data.map((d, i) => (
             <tr key={d.label}>
               <th scope="row">{d.label}</th>
               <td>{Math.round(d.score)} sur 100</td>
+              {overlays.map((o) => (
+                <td key={o.id}>{Math.round(o.scores[i])} sur 100</td>
+              ))}
             </tr>
           ))}
         </tbody>

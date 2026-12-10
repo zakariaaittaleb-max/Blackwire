@@ -4,7 +4,8 @@ import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import RadarChart from "./RadarChart";
+import RadarChart, { OVERLAY_DASH, overlayColor, type RadarOverlay } from "./RadarChart";
+import { BENCHMARKS, formatBenchmark, type BenchmarkZone } from "@/lib/radar/benchmarks";
 import {
   AXES,
   COMPANY_SIZES,
@@ -720,10 +721,122 @@ const LEVEL_MESSAGE: Record<Level, string> = {
   5: "Le digital est un avantage compétitif. L'enjeu est de garder l'avance et d'innover.",
 };
 
+const ZONE_VARIANT: Record<BenchmarkZone, RadarOverlay["variant"]> = { maroc: "primary", ue: "secondary" };
+
+/** Échantillon du trait d'un repère, pour la légende. */
+function DashSwatch({ zone }: { zone: BenchmarkZone }) {
+  const variant = ZONE_VARIANT[zone];
+  return (
+    <svg width="26" height="8" aria-hidden className="shrink-0">
+      <line x1="2" y1="4" x2="24" y2="4" stroke={overlayColor(variant, "dark")} strokeWidth={1.8} strokeDasharray={OVERLAY_DASH[variant]} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/**
+ * Filtres des repères sous le radar : Maroc et UE s'activent séparément, jamais mélangés.
+ * Le périmètre « votre secteur » reste grisé tant qu'aucune donnée sectorielle n'est publiée.
+ */
+function BenchmarkControls({ result, zones, onToggle }: { result: RadarResult; zones: Record<BenchmarkZone, boolean>; onToggle: (z: BenchmarkZone) => void }) {
+  const active = BENCHMARKS.filter((b) => zones[b.zone]);
+  const chip = (on: boolean) => ({
+    background: on ? "rgba(245,243,238,0.08)" : "transparent",
+    border: `1.5px solid ${on ? "rgba(245,243,238,0.7)" : "rgba(245,243,238,0.18)"}`,
+    color: on ? "#F5F3EE" : "rgba(245,243,238,0.55)",
+  });
+  return (
+    <div className="mt-6">
+      <p className="text-[12px] uppercase tracking-[0.14em] font-semibold" style={{ color: "rgba(245,243,238,0.55)" }}>
+        Comparer avec
+      </p>
+      <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="Repères de comparaison">
+        {BENCHMARKS.map((b) => (
+          <button
+            key={b.zone}
+            type="button"
+            aria-pressed={zones[b.zone]}
+            onClick={() => onToggle(b.zone)}
+            className="min-h-[44px] inline-flex items-center gap-2.5 rounded-full px-4 text-[14px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+            style={{ ...chip(zones[b.zone]), outlineColor: C.gold }}
+          >
+            <DashSwatch zone={b.zone} />
+            {b.short}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="Périmètre des repères">
+        <span className="min-h-[44px] inline-flex items-center rounded-full px-4 text-[14px] font-semibold" style={chip(true)}>
+          Tous secteurs confondus
+        </span>
+        <span
+          className="min-h-[44px] inline-flex items-center gap-2 rounded-full px-4 text-[14px]"
+          style={{ ...chip(false), borderStyle: "dashed" }}
+          aria-disabled="true"
+          title="Repères par secteur bientôt disponibles"
+        >
+          Votre secteur <span className="text-[11px] uppercase tracking-[0.12em]">bientôt</span>
+        </span>
+      </div>
+
+      {active.length > 0 && (
+        <table className="mt-5 w-full text-[13px] tabular-nums">
+          <thead>
+            <tr style={{ color: "rgba(245,243,238,0.55)" }}>
+              <th scope="col" className="text-left font-semibold pb-2">Axe</th>
+              <th scope="col" className="text-right font-semibold pb-2" style={{ color: C.gold }}>Vous</th>
+              {active.map((b) => (
+                <th key={b.zone} scope="col" className="text-right font-semibold pb-2 pl-3">{b.short}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {result.axes.map((a) => (
+              <tr key={a.axis} style={{ borderTop: "1px solid rgba(245,243,238,0.1)" }}>
+                <th scope="row" className="text-left font-normal py-2" style={{ color: "rgba(245,243,238,0.8)" }}>{a.name}</th>
+                <td className="text-right py-2 font-bold" style={{ color: C.gold }}>{Math.round(a.score)}</td>
+                {active.map((b) => (
+                  <td key={b.zone} className="text-right py-2 pl-3 whitespace-nowrap" style={{ color: "rgba(245,243,238,0.8)" }} title={b.axes[a.axis].note}>
+                    {formatBenchmark(b.axes[a.axis])}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            <tr style={{ borderTop: "1px solid rgba(245,243,238,0.25)" }}>
+              <th scope="row" className="text-left font-semibold py-2">Score global</th>
+              <td className="text-right py-2 font-bold" style={{ color: C.gold }}>{Math.round(result.globalScore)}</td>
+              {active.map((b) => (
+                <td key={b.zone} className="text-right py-2 pl-3 whitespace-nowrap font-semibold" title={b.global.note}>{formatBenchmark(b.global)}</td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      )}
+      <p className="mt-3 text-[12px] leading-relaxed" style={{ color: "rgba(245,243,238,0.5)" }}>
+        Chaque axe est noté sur 100. « ≈ » signale une estimation avec sa fourchette, en attendant une donnée publiée. Sources :{" "}
+        {BENCHMARKS.flatMap((b) => b.sources).filter((src, i, all) => all.findIndex((x) => x.url === src.url) === i).map((src, i) => (
+          <span key={src.url}>
+            {i > 0 && " · "}
+            <a href={src.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{src.name}</a>
+          </span>
+        ))}
+        .
+      </p>
+    </div>
+  );
+}
+
 function Results({ result, name, phone, onRestart }: { result: RadarResult; name: string; phone: string; onRestart: () => void }) {
   const score = useCountUp(result.globalScore);
   const sector = getSector(result.sectorId);
   const [pdfState, setPdfState] = useState<"idle" | "busy" | "error">("idle");
+  const [zones, setZones] = useState<Record<BenchmarkZone, boolean>>({ maroc: true, ue: false });
+  const activeZones = (Object.keys(zones) as BenchmarkZone[]).filter((z) => zones[z]);
+  const overlays: RadarOverlay[] = BENCHMARKS.filter((b) => zones[b.zone]).map((b) => ({
+    id: b.zone,
+    label: b.label,
+    scores: result.axes.map((a) => b.axes[a.axis].value),
+    variant: ZONE_VARIANT[b.zone],
+  }));
   const topOffer = result.offers[0].offer;
   const firstName = name.split(" ")[0];
 
@@ -731,7 +844,7 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
     setPdfState("busy");
     try {
       const { downloadRadarPdf } = await import("@/lib/radar/pdf");
-      await downloadRadarPdf(result, name);
+      await downloadRadarPdf(result, name, activeZones);
       setPdfState("idle");
     } catch {
       setPdfState("error");
@@ -745,7 +858,13 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
         <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(55% 60% at 30% 45%, rgba(239,191,4,0.09), transparent 70%)" }} />
         <div className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-10 pb-16 sm:pt-14 sm:pb-20 grid lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-14 items-center">
           <div className="max-w-[500px] w-full mx-auto order-2 lg:order-1">
-            <RadarChart data={result.axes.map((a) => ({ label: AXES.find((x) => x.id === a.axis)!.short, score: a.score }))} tone="dark" title="Votre radar de maturité digitale" />
+            <RadarChart
+              data={result.axes.map((a) => ({ label: AXES.find((x) => x.id === a.axis)!.short, score: a.score }))}
+              overlays={overlays}
+              tone="dark"
+              title="Votre radar de maturité digitale"
+            />
+            <BenchmarkControls result={result} zones={zones} onToggle={(z) => setZones((prev) => ({ ...prev, [z]: !prev[z] }))} />
           </div>
           <div className="order-1 lg:order-2">
             <p className="text-[13px] uppercase tracking-[0.16em] font-semibold" style={{ color: C.gold }}>

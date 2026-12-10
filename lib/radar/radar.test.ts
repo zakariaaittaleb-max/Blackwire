@@ -127,3 +127,19 @@ test("la validation serveur rejette les valeurs hors échelle et les champs inva
     assert.equal(good.value.lead.phone, "+212612345678");
   }
 });
+
+test("repères Maroc et UE : un score sur 100 par axe, fourchettes cohérentes, sources citées", async () => {
+  const { BENCHMARKS, formatBenchmark } = await import("./benchmarks.ts");
+  assert.deepEqual(BENCHMARKS.map((b) => b.zone).sort(), ["maroc", "ue"]);
+  for (const b of BENCHMARKS) {
+    assert.ok(b.sources.length > 0, b.zone);
+    for (const v of [b.global, ...AXES.map((a) => b.axes[a.id])]) {
+      assert.ok(v.low <= v.value && v.value <= v.high, `${b.zone} : ${v.low} ≤ ${v.value} ≤ ${v.high}`);
+      assert.ok(v.low >= 0 && v.high <= 100, b.zone);
+      if (v.status === "lu") assert.equal(v.low, v.high, `${b.zone} : une valeur lue n'a pas de fourchette`);
+    }
+  }
+  const ue = BENCHMARKS.find((b) => b.zone === "ue")!;
+  assert.equal(formatBenchmark(ue.axes.ia), "19");
+  assert.equal(formatBenchmark(BENCHMARKS.find((b) => b.zone === "maroc")!.global), "≈ 30 (25–35)");
+});
