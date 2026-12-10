@@ -118,8 +118,8 @@ export const REFERENCES: Reference[] = [
 export const AXES: Axis[] = [
   {
     id: "digitalisation",
-    name: "Digitalisation",
-    short: "Digital",
+    name: "Stratégie & processus digitaux",
+    short: "Stratégie",
     description: "Stratégie, échanges électroniques, dématérialisation des processus et relation client en ligne.",
     references: ["eu-dma"],
     offer: "audit",
@@ -167,7 +167,7 @@ export const MATURITY_LEVELS: { level: Level; name: string; summary: string }[] 
 ];
 
 export const QUESTIONS: Question[] = [
-  // ───────────── Axe 1 — Digitalisation (EU DMA, dim. 1 & 2) ─────────────
+  // ───────────── Axe 1 — Stratégie & processus digitaux (EU DMA, dim. 1 & 2) ─────────────
   {
     id: "D1",
     axis: "digitalisation",
