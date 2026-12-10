@@ -169,3 +169,52 @@ test("la validation serveur rejette les valeurs hors échelle et les champs inva
     assert.equal(good.value.lead.phone, "+212612345678");
   }
 });
+
+test("repères : zone × périmètre, un score sur 100 par axe, axes sectoriels marqués estimés", async () => {
+  const { ZONES, formatBenchmark, resolveBenchmark } = await import("./benchmarks.ts");
+  assert.deepEqual(ZONES.map((z) => z.zone).sort(), ["maroc", "ue"]);
+  for (const z of ZONES) {
+    const sets = [z.all, ...Object.values(z.sectors)];
+    for (const set of sets) {
+      assert.ok(set!.sources.length > 0, z.zone);
+      for (const v of [set!.global, ...AXES.map((a) => set!.axes[a.id])]) {
+        assert.ok(v.low <= v.value && v.value <= v.high, `${z.zone} : ${v.low} ≤ ${v.value} ≤ ${v.high}`);
+        assert.ok(v.low >= 0 && v.high <= 100, z.zone);
+        if (v.status === "lu") assert.equal(v.low, v.high, `${z.zone} : une valeur lue n'a pas de fourchette`);
+      }
+    }
+    for (const id of Object.keys(z.sectors)) assert.ok(SECTORS.some((s) => s.id === id), `${z.zone} : secteur inconnu ${id}`);
+  }
+  const ueGlobal = resolveBenchmark("ue", "global", "sante", "Santé");
+  assert.equal(ueGlobal.label, "UE · tous secteurs");
+  assert.equal(formatBenchmark(ueGlobal.set!.axes.ia), "19");
+  assert.equal(formatBenchmark(resolveBenchmark("maroc", "global", "sante", "Santé").set!.global), "≈ 21 (16–27)");
+  assert.deepEqual(AXES.map((a) => ueGlobal.set!.axes[a.id].value), [47, 34, 49, 19, 50]);
+  assert.equal(formatBenchmark(resolveBenchmark("ue", "secteur", "industrie", "Industrie").set!.global), "43");
+  for (const z of ZONES) {
+    for (const sector of SECTORS) {
+      const r = resolveBenchmark(z.zone, "secteur", sector.id, sector.label);
+      assert.ok(r.set, `${z.zone} · ${sector.id} : repère sectoriel attendu`);
+      // Aucune dimension n'est publiée par secteur : les axes sectoriels sont toujours des estimations.
+      for (const a of AXES) assert.equal(r.set!.axes[a.id].status, "estimé", `${z.zone} · ${sector.id} · ${a.id}`);
+      if (z.zone === "maroc") assert.equal(r.set!.global.status, "estimé", `maroc · ${sector.id}`);
+    }
+  }
+  const marocSante = resolveBenchmark("maroc", "secteur", "sante", "Santé");
+  assert.equal(marocSante.label, "Maroc · Santé");
+  const inconnu = resolveBenchmark("maroc", "secteur", "inexistant", "Inexistant");
+  assert.equal(inconnu.set, null);
+  assert.ok(inconnu.pending.length > 0);
+});
+
+test("la migration Supabase des repères correspond à lib/radar/benchmarks.ts", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const { benchmarksSql } = await import("./benchmarks-sql.ts");
+  const dir = new URL("../../supabase/migrations/", import.meta.url);
+  // La dernière migration qui écrit les repères fait foi.
+  const file = readdirSync(dir).filter((f) => /_blackwire_benchmarks.*\.sql$/.test(f)).sort().at(-1);
+  assert.ok(file, "migration des repères absente");
+  const sql = readFileSync(new URL(file!, dir), "utf8");
+  const insert = sql.slice(sql.indexOf("insert into blackwire.benchmarks")).trim();
+  assert.equal(insert, benchmarksSql().trim(), "relancer npm run benchmarks:sql et mettre à jour la migration");
+});

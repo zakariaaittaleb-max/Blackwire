@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test lib/radar/radar.test.ts lib/leads/leads.test.ts",
-    "test:radar": "node --test lib/radar/radar.test.ts"
+    "test:radar": "node --test lib/radar/radar.test.ts",
+    "benchmarks:sql": "node scripts/benchmarks-to-sql.ts"
   },
   "dependencies": {
     "@vercel/speed-insights": "^2.0.0",
