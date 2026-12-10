@@ -12,7 +12,8 @@ import { ANALYTICS_ENABLED, consentBootstrapScript } from "@/lib/analytics";
 import { organizationSchema, websiteSchema } from "@/lib/seo/schema";
 
 /** Codes de validation Search Console et Bing Webmaster Tools (facultatifs, voir docs/seo-geo.md). */
-const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+const googleVerification =
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ?? "sFTVGQwDGhPHyXhmdr9nA0vGTLIevMrFi7sR5jT7UKs";
 const bingVerification = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
 
 const geistSans = Geist({
