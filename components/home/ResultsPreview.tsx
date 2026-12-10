@@ -11,7 +11,7 @@ const DELIVERABLES = [
 ];
 
 const SAMPLE = [
-  { label: "Digital", score: 62 },
+  { label: "Stratégie", score: 62 },
   { label: "Infra", score: 38 },
   { label: "Data", score: 44 },
   { label: "Auto & IA", score: 31 },

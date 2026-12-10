@@ -11,6 +11,8 @@ export interface RadarSummary {
   sectorId: string;
   sizeId: string;
   sectorLabel: string;
+  /** Précision saisie pour le secteur « Autre » (vide sinon). */
+  sectorOther: string;
   sizeLabel: string;
   scope: { type: "entreprise" | "departement"; name: string; label: string };
   frameworkVersion: string;
@@ -95,6 +97,7 @@ export function parsePayload(input: unknown): LeadPayload | null {
       sectorId: str(x.sectorId, 40),
       sizeId: str(x.sizeId, 40),
       sectorLabel: str(x.sectorLabel, 80),
+      sectorOther: str(x.sectorOther, 60),
       sizeLabel: str(x.sizeLabel, 80),
       scope: {
         type: scopeType,
@@ -255,6 +258,7 @@ export function toLeadRow(p: LeadPayload) {
     scope_name: r?.scope.type === "departement" ? r.scope.name : null,
     consent: p.consent,
     sector_id: r?.sectorId ?? null,
+    sector_other: r?.sectorOther || null,
     size_id: r?.sizeId ?? null,
     answers: r ? Object.fromEntries(r.answers.map((a) => [a.id, a.level])) : null,
     global_score: r ? Math.round(r.globalScore * 10) / 10 : null,

@@ -3,7 +3,7 @@ import { processLead, type RadarSummary } from "@/lib/leads";
 import { AXES, COMPANY_SIZES, FRAMEWORK_VERSION, OFFERS, QUESTIONS } from "@/lib/radar/framework";
 import { computeRadar, getSector, type RadarResult } from "@/lib/radar/scoring";
 import { adaptText, scopeLabel } from "@/lib/radar/scope";
-import { parseSubmission, type Submission } from "@/lib/radar/validation";
+import { parseSubmission, sectorDisplayLabel, type Submission } from "@/lib/radar/validation";
 
 /** Récapitulatif transmis à l'Edge Function (qui rend l'e-mail et la piste Odoo). */
 function radarSummary(sub: Submission, result: RadarResult): RadarSummary {
@@ -12,7 +12,8 @@ function radarSummary(sub: Submission, result: RadarResult): RadarSummary {
   return {
     sectorId: sub.sectorId,
     sizeId: sub.sizeId,
-    sectorLabel: sector.label,
+    sectorLabel: sectorDisplayLabel(sector.label, sub.sectorId, sub.sectorOther),
+    sectorOther: sub.sectorOther,
     sizeLabel: COMPANY_SIZES.find((s) => s.id === sub.sizeId)?.label ?? sub.sizeId,
     scope: { type: sub.scope.type, name: sub.scope.name, label: scopeLabel(sub.scope) },
     frameworkVersion: FRAMEWORK_VERSION,

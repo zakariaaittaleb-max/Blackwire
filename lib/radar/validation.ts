@@ -23,15 +23,37 @@ export interface Lead {
 /** Longueur maximale des informations particulières. */
 export const NOTES_MAX = 1000;
 
+/** Longueur maximale de la précision du secteur « Autre ». */
+export const SECTOR_OTHER_MAX = 60;
+
+/** Précision obligatoire quand le secteur est « Autre » ; vide sinon. */
+export function parseSectorOther(sectorId: string, raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
+  if (sectorId !== "autre") return { ok: true, value: "" };
+  const value = String(raw ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (value.length < 2 || value.length > SECTOR_OTHER_MAX) {
+    return { ok: false, error: `Précisez votre secteur (2 à ${SECTOR_OTHER_MAX} caractères).` };
+  }
+  return { ok: true, value };
+}
+
+/** Libellé du secteur, avec la précision saisie pour « Autre ». */
+export function sectorDisplayLabel(label: string, sectorId: string, sectorOther: string): string {
+  return sectorId === "autre" && sectorOther ? `Autre : ${sectorOther}` : label;
+}
+
 export interface Submission {
   sectorId: string;
+  /** Précision saisie quand le secteur est « Autre » (vide sinon). */
+  sectorOther: string;
   sizeId: string;
   scope: Scope;
   answers: Answers;
   lead: Lead;
 }
 
-export type FieldErrors = Partial<Record<keyof Lead | "sectorId" | "sizeId" | "scope" | "answers", string>>;
+export type FieldErrors = Partial<Record<keyof Lead | "sectorId" | "sectorOther" | "sizeId" | "scope" | "answers", string>>;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -65,6 +87,9 @@ export function parseSubmission(input: unknown): { ok: true; value: Submission }
 
   const sectorId = String(raw.sectorId ?? "");
   if (!SECTORS.some((s) => s.id === sectorId)) errors.sectorId = "Secteur inconnu.";
+  const otherRes = parseSectorOther(sectorId, raw.sectorOther);
+  const sectorOther = otherRes.ok ? otherRes.value : "";
+  if (!otherRes.ok) errors.sectorOther = otherRes.error;
 
   const sizeId = String(raw.sizeId ?? "");
   if (!COMPANY_SIZES.some((s) => s.id === sizeId)) errors.sizeId = "Taille d'organisation inconnue.";
@@ -95,5 +120,5 @@ export function parseSubmission(input: unknown): { ok: true; value: Submission }
   Object.assign(errors, validateLead(lead));
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, value: { sectorId, sizeId, scope, answers, lead } };
+  return { ok: true, value: { sectorId, sectorOther, sizeId, scope, answers, lead } };
 }

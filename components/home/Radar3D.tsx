@@ -10,7 +10,7 @@ import { C } from "@/lib/theme";
  * pointeur, et le tracé passe d'un profil à l'autre pour montrer ce que mesure le radar.
  */
 
-const AXES = ["Digital", "Infra", "Data", "Auto & IA", "Compétences"];
+const AXES = ["Stratégie", "Infra", "Data", "Auto & IA", "Compétences"];
 const PROFILES = [
   [62, 45, 38, 24, 51],
   [78, 70, 64, 46, 58],
