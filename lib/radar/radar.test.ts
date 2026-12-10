@@ -128,18 +128,27 @@ test("la validation serveur rejette les valeurs hors échelle et les champs inva
   }
 });
 
-test("repères Maroc et UE : un score sur 100 par axe, fourchettes cohérentes, sources citées", async () => {
-  const { BENCHMARKS, formatBenchmark } = await import("./benchmarks.ts");
-  assert.deepEqual(BENCHMARKS.map((b) => b.zone).sort(), ["maroc", "ue"]);
-  for (const b of BENCHMARKS) {
-    assert.ok(b.sources.length > 0, b.zone);
-    for (const v of [b.global, ...AXES.map((a) => b.axes[a.id])]) {
-      assert.ok(v.low <= v.value && v.value <= v.high, `${b.zone} : ${v.low} ≤ ${v.value} ≤ ${v.high}`);
-      assert.ok(v.low >= 0 && v.high <= 100, b.zone);
-      if (v.status === "lu") assert.equal(v.low, v.high, `${b.zone} : une valeur lue n'a pas de fourchette`);
+test("repères : zone × périmètre, un score sur 100 par axe, sectoriel non publié jamais inventé", async () => {
+  const { ZONES, formatBenchmark, resolveBenchmark } = await import("./benchmarks.ts");
+  assert.deepEqual(ZONES.map((z) => z.zone).sort(), ["maroc", "ue"]);
+  for (const z of ZONES) {
+    const sets = [z.all, ...Object.values(z.sectors)];
+    for (const set of sets) {
+      assert.ok(set!.sources.length > 0, z.zone);
+      for (const v of [set!.global, ...AXES.map((a) => set!.axes[a.id])]) {
+        assert.ok(v.low <= v.value && v.value <= v.high, `${z.zone} : ${v.low} ≤ ${v.value} ≤ ${v.high}`);
+        assert.ok(v.low >= 0 && v.high <= 100, z.zone);
+        if (v.status === "lu") assert.equal(v.low, v.high, `${z.zone} : une valeur lue n'a pas de fourchette`);
+      }
     }
+    for (const id of Object.keys(z.sectors)) assert.ok(SECTORS.some((s) => s.id === id), `${z.zone} : secteur inconnu ${id}`);
   }
-  const ue = BENCHMARKS.find((b) => b.zone === "ue")!;
-  assert.equal(formatBenchmark(ue.axes.ia), "19");
-  assert.equal(formatBenchmark(BENCHMARKS.find((b) => b.zone === "maroc")!.global), "≈ 30 (25–35)");
+  const ueGlobal = resolveBenchmark("ue", "global", "sante", "Santé");
+  assert.equal(ueGlobal.label, "UE · tous secteurs");
+  assert.equal(formatBenchmark(ueGlobal.set!.axes.ia), "19");
+  assert.equal(formatBenchmark(resolveBenchmark("maroc", "global", "sante", "Santé").set!.global), "≈ 30 (25–35)");
+  const marocSante = resolveBenchmark("maroc", "secteur", "sante", "Santé");
+  assert.equal(marocSante.label, "Maroc · Santé");
+  assert.equal(marocSante.set, null);
+  assert.ok(marocSante.pending.length > 0);
 });

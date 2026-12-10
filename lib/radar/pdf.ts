@@ -4,7 +4,7 @@
  */
 import { AXES, MATURITY_LEVELS, OFFERS, REFERENCES, FRAMEWORK_VERSION, QUESTIONS } from "./framework.ts";
 import { getSector, type RadarResult } from "./scoring.ts";
-import { BENCHMARKS, type BenchmarkZone } from "./benchmarks.ts";
+import { resolveBenchmark, type BenchmarkScope, type BenchmarkZone } from "./benchmarks.ts";
 import { company } from "../../config/company.ts";
 
 /** Les polices standard du PDF n'acceptent que le jeu Latin-1/WinAnsi : on normalise la typographie. */
@@ -29,8 +29,8 @@ const LINE: RGB = [228, 224, 214];
 const NIGHT: RGB = [11, 12, 14];
 const IVORY: RGB = [247, 245, 240];
 
-/** `zones` : repères activés à l'écran au moment du téléchargement (Maroc, UE). */
-export async function downloadRadarPdf(result: RadarResult, recipientName: string, zones: BenchmarkZone[] = []) {
+/** `zones` et `scope` : repères activés à l'écran au moment du téléchargement. */
+export async function downloadRadarPdf(result: RadarResult, recipientName: string, zones: BenchmarkZone[] = [], scope: BenchmarkScope = "global") {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const W = 210;
@@ -120,14 +120,15 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
   for (const p of poly) doc.circle(p[0], p[1], 0.9, "F");
 
   // Repères activés : contours en tirets (Maroc) ou pointillés (UE), comme à l'écran
-  const marks = BENCHMARKS.filter((b) => zones.includes(b.zone));
+  const resolved = zones.map((z) => resolveBenchmark(z, scope, sector.id, sector.label));
+  const marks = resolved.flatMap((b) => (b.set ? [{ ...b, set: b.set }] : []));
   const style: Record<BenchmarkZone, { color: RGB; dash: number[] }> = {
     maroc: { color: [245, 243, 238], dash: [1.6, 1.1] },
     ue: { color: [160, 158, 152], dash: [0.35, 1] },
   };
   doc.setLineWidth(0.35);
   for (const b of marks) {
-    const pts = result.axes.map((a, i) => pt(i, Math.max(b.axes[a.axis].value, 4)));
+    const pts = result.axes.map((a, i) => pt(i, Math.max(b.set.axes[a.axis].value, 4)));
     draw(style[b.zone].color);
     doc.setLineDashPattern(style[b.zone].dash, 0);
     for (let i = 0; i < pts.length; i++) {
@@ -144,7 +145,7 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
       doc.setLineDashPattern(style[b.zone].dash, 0);
       doc.line(lx, 118, lx + 7, 118);
       color([200, 198, 192]);
-      doc.text(t(`Repère ${b.short} : ${b.global.status === "lu" ? "" : "~"}${Math.round(b.global.value)}/100`), lx + 9, 119);
+      doc.text(t(`Repère ${b.short} : ${b.set.global.status === "lu" ? "" : "~"}${Math.round(b.set.global.value)}/100`), lx + 9, 119);
       lx += 40;
     }
   }
@@ -292,16 +293,18 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
   const refs = doc.splitTextToSize(t(`Référentiels : ${REFERENCES.map((r) => `${r.name} (${r.publisher})`).join(" ; ")}.`), W - 2 * M);
   doc.text(refs, M, y);
   y += refs.length * 3.4;
-  if (marks.length > 0) {
-    const benchSources = marks.flatMap((b) => b.sources).filter((src, i, all) => all.findIndex((x) => x.url === src.url) === i);
-    const bench = doc.splitTextToSize(
-      t(
+  if (resolved.length > 0) {
+    const benchSources = marks.flatMap((b) => b.set.sources).filter((src, i, all) => all.findIndex((x) => x.url === src.url) === i);
+    const parts: string[] = [];
+    if (marks.length > 0) {
+      parts.push(
         `Repères (${marks.map((b) => b.label).join(" ; ")}) : chaque axe est noté sur 100. ` +
           `Les valeurs précédées de ~ sont des estimations Blackwire, en attendant une donnée publiée. ` +
           `Sources : ${benchSources.map((src) => src.name).join(" ; ")}.`,
-      ),
-      W - 2 * M,
-    );
+      );
+    }
+    for (const b of resolved.filter((r) => !r.set)) parts.push(`Repère ${b.label} : non publié. ${b.pending}`);
+    const bench = doc.splitTextToSize(t(parts.join(" ")), W - 2 * M);
     doc.text(bench, M, y + 1.5);
     y += bench.length * 3.4 + 1.5;
   }
