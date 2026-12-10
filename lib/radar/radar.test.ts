@@ -8,6 +8,8 @@ import { AXES, OFFERS, QUESTIONS, REFERENCES, SECTORS, type Level } from "./fram
 import { computeRadar, levelToScore, missingAnswers, scoreToLevel, type Answers } from "./scoring.ts";
 import { parseSubmission } from "./validation.ts";
 import { adaptPrompt, adaptText, parseScope, scopeLabel } from "./scope.ts";
+import { composePhone, COUNTRIES, countryByIso } from "./phone.ts";
+import { isValidPhone } from "./validation.ts";
 
 const all = (level: Level): Answers => Object.fromEntries(QUESTIONS.map((q) => [q.id, level]));
 
@@ -143,6 +145,18 @@ test("les questions et réponses s'adaptent au département", () => {
   const data = QUESTIONS.find((x) => x.axis === "data" && x.promptDepartement)!;
   assert.match(adaptPrompt(data, dept), /données du département « Comptabilité »/);
   for (const x of QUESTIONS) assert.ok(!adaptPrompt(x, dept).includes("{departement}"), x.id);
+});
+
+test("le téléphone : indicatif choisi, préfixe 0 retiré, saisie en + prioritaire", () => {
+  assert.equal(composePhone("212", "06 12 34 56 78"), "+212612345678");
+  assert.equal(composePhone("33", "06 12 34 56 78"), "+33612345678");
+  assert.equal(composePhone("212", "+33 6 12 34 56 78"), "+33612345678", "un numéro saisi en + garde son indicatif");
+  assert.equal(composePhone("212", "0033 6 12 34 56 78"), "+33612345678", "format 00 accepté");
+  assert.equal(composePhone("212", ""), "");
+  assert.equal(composePhone("", "+44 20 7946 0958"), "+442079460958", "pays « Autre » : saisie avec +");
+  assert.equal(countryByIso("MA").dial, "212");
+  assert.equal(countryByIso("inconnu").iso, COUNTRIES[0].iso, "repli sur le premier pays");
+  for (const c of COUNTRIES.filter((x) => x.dial)) assert.ok(isValidPhone(composePhone(c.dial, "612345678")), c.name);
 });
 
 test("la validation serveur rejette les valeurs hors échelle et les champs invalides", () => {

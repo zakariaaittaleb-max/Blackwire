@@ -21,6 +21,7 @@ import {
 import { computeRadar, getSector, missingAnswers, type Answers, type RadarResult } from "@/lib/radar/scoring";
 import { NOTES_MAX, validateLead, type FieldErrors, type Lead, type RdvMode } from "@/lib/radar/validation";
 import { DEFAULT_SCOPE, DEPARTEMENT_NAME_MAX, adaptPrompt, adaptText, parseScope, scopeLabel, type Scope, type ScopeType } from "@/lib/radar/scope";
+import { COUNTRIES, DEFAULT_COUNTRY_ISO, composePhone, countryByIso } from "@/lib/radar/phone";
 import { company, whatsappUrl } from "@/config/company";
 
 /* ───────────────────────── État & persistance ───────────────────────── */
@@ -585,6 +586,7 @@ function Gate({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "error">("idle");
   const [website, setWebsite] = useState("");
+  const [countryIso, setCountryIso] = useState(DEFAULT_COUNTRY_ISO);
 
   const set = <K extends keyof Lead>(k: K, v: Lead[K]) => {
     setLead((l) => ({ ...l, [k]: v }));
@@ -593,7 +595,9 @@ function Gate({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const errs = validateLead(lead);
+    // Le numéro part au format international (+indicatif…), indicatif choisi ou saisi.
+    const fullLead: Lead = { ...lead, phone: composePhone(countryByIso(countryIso).dial, lead.phone) };
+    const errs = validateLead(fullLead);
     setErrors(errs);
     if (Object.keys(errs).length) {
       const first = Object.keys(errs)[0];
@@ -605,7 +609,7 @@ function Gate({
       const res = await fetch("/api/radar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sectorId, sizeId, scope, answers, lead, website }),
+        body: JSON.stringify({ sectorId, sizeId, scope, answers, lead: fullLead, website }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 400 && data.fields) {
@@ -614,7 +618,7 @@ function Gate({
         return;
       }
       if (!res.ok || !data.result) throw new Error(data.error || "Erreur serveur");
-      onDone(data.result as RadarResult, lead);
+      onDone(data.result as RadarResult, fullLead);
     } catch {
       setStatus("error");
     }
@@ -654,7 +658,33 @@ function Gate({
             <input id="lead-email" type="email" inputMode="email" autoComplete="email" className={input} style={field("email")} value={lead.email} onChange={(e) => set("email", e.target.value)} />
           </Field>
           <Field id="phone" label="Téléphone / WhatsApp" hint="Pour être rappelé par un consultant" error={errors.phone}>
-            <input id="lead-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="06 12 34 56 78" className={input} style={field("phone")} value={lead.phone} onChange={(e) => set("phone", e.target.value)} />
+            <div className="flex gap-2">
+              <select
+                id="lead-country"
+                aria-label="Indicatif pays"
+                className="shrink-0 rounded-xl px-3 py-3 text-[15px] outline-none transition-shadow focus:ring-2 focus:ring-[#16171A]/80 cursor-pointer appearance-none"
+                style={{ background: C.paper, border: `1.5px solid ${C.line}`, color: C.ink }}
+                value={countryIso}
+                onChange={(e) => setCountryIso(e.target.value)}
+              >
+                {COUNTRIES.map((c) => (
+                  <option key={c.iso} value={c.iso}>
+                    {`${c.flag} ${c.dial ? `+${c.dial}` : "+"} ${c.name}`}
+                  </option>
+                ))}
+              </select>
+              <input
+                id="lead-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel-national"
+                placeholder="6 12 34 56 78"
+                className={`${input} min-w-0 flex-1`}
+                style={field("phone")}
+                value={lead.phone}
+                onChange={(e) => set("phone", e.target.value)}
+              />
+            </div>
           </Field>
           <Field id="role" label="Fonction" error={errors.role}>
             <select id="lead-role" className={`${input} appearance-none cursor-pointer`} style={field("role")} value={lead.role} onChange={(e) => set("role", e.target.value)}>
