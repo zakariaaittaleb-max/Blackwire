@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { scrollToSection } from "@/lib/scroll";
 import { company, whatsappUrl } from "@/config/company";
+import { ConsentSettingsLink } from "@/components/analytics/ConsentBanner";
 
 // =========================================================================
 // 🏛️ SITE FOOTER MAIN COMPONENT
@@ -143,6 +144,9 @@ export default function SiteFooter() {
                     <span className="w-1 h-1 rounded-full bg-white/40 group-hover:bg-[#EFBF04] transition-colors" />
                     <span>Confidentialité</span>
                   </Link>
+                </li>
+                <li>
+                  <ConsentSettingsLink className="group flex items-center min-h-11 gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5 bg-transparent border-0 p-0 cursor-pointer" />
                 </li>
               </ul>
             </div>

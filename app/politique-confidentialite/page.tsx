@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import LegalPage from "@/components/LegalPage";
 import { company } from "@/config/company";
+import { ANALYTICS_ENABLED } from "@/lib/analytics";
 
 export const metadata: Metadata = {
   title: "Politique de confidentialité",
+  description: "Données collectées par Blackwire via le Radar Digital et le formulaire de contact, finalités, durée de conservation et droits (loi 09-08).",
   alternates: { canonical: "/politique-confidentialite" },
 };
 
@@ -38,6 +40,11 @@ export default function PolitiqueConfidentialite() {
           <li>
             <strong>Navigation</strong> : vos réponses au Radar sont gardées temporairement dans votre navigateur (stockage de session) pour que vous ne les perdiez pas en rechargeant la page ; elles disparaissent à la fermeture de l&apos;onglet. Nous mesurons aussi les performances techniques du site (vitesse d&apos;affichage) de façon anonyme. Nous n&apos;utilisons pas de cookies publicitaires.
           </li>
+          {ANALYTICS_ENABLED && (
+          <li>
+            <strong>Mesure d&apos;audience</strong> : uniquement si vous l&apos;acceptez dans le bandeau prévu à cet effet, nous utilisons Google Analytics (via Google Tag Manager), de Google Ireland Ltd / Google LLC, pour connaître les pages consultées, la provenance des visites et les étapes du Radar atteintes. Ces statistiques déposent des cookies (_ga, _ga_*) conservés 13 mois au plus. Aucun nom, e-mail ou numéro de téléphone n&apos;est transmis à Google, et le partage de données publicitaires est désactivé. Sans votre accord, aucun cookie de mesure n&apos;est déposé. Vous pouvez changer d&apos;avis à tout moment avec le lien « Gérer les cookies » en bas de chaque page.
+          </li>
+          )}
         </ul>
       </section>
 
@@ -56,7 +63,7 @@ export default function PolitiqueConfidentialite() {
       <section>
         <h2>Destinataires et hébergement</h2>
         <p>
-          Les données sont accessibles à l&apos;équipe de {company.name} chargée du suivi commercial. Nous faisons appel à des prestataires techniques qui les traitent pour notre compte : Vercel Inc. (hébergement du site, États-Unis), Supabase Inc. (base de données des demandes, hébergée dans l&apos;Union européenne) et Hostinger International (messagerie professionnelle). Les demandes sont également enregistrées dans notre outil de gestion de la relation client (Odoo). Vos données peuvent donc être traitées hors du Maroc, auprès de prestataires qui s&apos;engagent contractuellement à les protéger.
+          Les données sont accessibles à l&apos;équipe de {company.name} chargée du suivi commercial. Nous faisons appel à des prestataires techniques qui les traitent pour notre compte : Vercel Inc. (hébergement du site, États-Unis), Supabase Inc. (base de données des demandes, hébergée dans l&apos;Union européenne), Hostinger International (messagerie professionnelle) et, si vous l&apos;acceptez, Google (mesure d&apos;audience). Les demandes sont également enregistrées dans notre outil de gestion de la relation client (Odoo). Vos données peuvent donc être traitées hors du Maroc, auprès de prestataires qui s&apos;engagent contractuellement à les protéger.
         </p>
       </section>
 
