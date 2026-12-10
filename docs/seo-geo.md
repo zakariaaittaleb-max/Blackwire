@@ -16,7 +16,7 @@ Ce guide explique ce qui est installé dans le code, ce qu'il reste à configure
 | Événements envoyés au `dataLayer` | voir le tableau ci-dessous |
 | Mention dans la politique de confidentialité (affichée seulement si la mesure est active) | `app/politique-confidentialite/page.tsx` |
 
-Sans identifiant configuré, **rien n'est chargé** et aucun bandeau n'apparaît.
+Si `NEXT_PUBLIC_GTM_ID` est défini vide et qu'aucun `NEXT_PUBLIC_GA_ID` n'est fourni, **rien n'est chargé** et aucun bandeau n'apparaît.
 
 ### Étapes à faire (une seule fois)
 
@@ -33,11 +33,10 @@ Sans identifiant configuré, **rien n'est chargé** et aucun bandeau n'apparaît
    - Même chose pour `contact_click` (paramètres `method`, `page`) et `radar_step` (paramètre `step`).
    - Dans GA4 : Admin > Événements clés > marquer `generate_lead` comme **événement clé** (conversion).
 5. **Publier** le conteneur GTM (bouton *Envoyer*).
-6. **Sur Vercel** : Project > Settings > Environment Variables (Production) :
-   `NEXT_PUBLIC_GTM_ID = GTM-XXXXXXX`, puis **redéployer** (les variables `NEXT_PUBLIC_*` sont intégrées au build).
+6. **Identifiant dans le site** : le conteneur `GTM-5VFXWW2L` est inscrit dans `lib/analytics.ts` (`DEFAULT_GTM_ID`). Pour en changer sans modifier le code, définir `NEXT_PUBLIC_GTM_ID` sur Vercel (Settings > Environment Variables) puis redéployer ; une valeur vide désactive la mesure.
 7. **Vérifier** : *Aperçu* dans GTM (Tag Assistant) sur blackwire.ma, accepter le bandeau, faire un Radar de test, puis GA4 > Rapports > Temps réel.
 
-> GA4 sans GTM : définir seulement `NEXT_PUBLIC_GA_ID = G-XXXXXXXXXX`. C'est plus simple mais moins souple ; si `NEXT_PUBLIC_GTM_ID` existe, `NEXT_PUBLIC_GA_ID` est ignoré pour ne pas compter deux fois chaque visite.
+> GA4 sans GTM : définir `NEXT_PUBLIC_GTM_ID` vide et `NEXT_PUBLIC_GA_ID = G-XXXXXXXXXX`. Tant qu'un conteneur GTM est actif, `NEXT_PUBLIC_GA_ID` est ignoré pour ne pas compter deux fois chaque visite.
 
 ### Événements envoyés
 

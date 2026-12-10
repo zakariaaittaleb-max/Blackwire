@@ -1,8 +1,10 @@
 /**
  * Mesure d'audience : Google Tag Manager (recommandé) ou Google Analytics 4 en direct.
  *
- * Les identifiants viennent de variables d'environnement publiques (à renseigner sur Vercel) :
+ * Le conteneur GTM de production est inscrit ci-dessous (DEFAULT_GTM_ID) ; des variables
+ * d'environnement publiques permettent d'en changer :
  *   NEXT_PUBLIC_GTM_ID  conteneur GTM, « GTM-XXXXXXX ». GA4 se configure alors DANS GTM.
+ *                       Une valeur vide ("") désactive toute mesure.
  *   NEXT_PUBLIC_GA_ID   flux GA4, « G-XXXXXXXXXX ». Utilisé seul uniquement si aucun GTM
  *                       n'est défini, pour éviter de compter deux fois chaque visite.
  * Sans aucune des deux, rien n'est chargé et la bannière de consentement ne s'affiche pas.
@@ -13,7 +15,10 @@
 
 const clean = (v: string | undefined, pattern: RegExp) => (v && pattern.test(v.trim()) ? v.trim() : null);
 
-export const GTM_ID = clean(process.env.NEXT_PUBLIC_GTM_ID, /^GTM-[A-Z0-9]+$/);
+/** Conteneur GTM de blackwire.ma. Un identifiant public : il peut figurer dans le code. */
+const DEFAULT_GTM_ID = "GTM-5VFXWW2L";
+
+export const GTM_ID = clean(process.env.NEXT_PUBLIC_GTM_ID ?? DEFAULT_GTM_ID, /^GTM-[A-Z0-9]+$/);
 export const GA_ID = GTM_ID ? null : clean(process.env.NEXT_PUBLIC_GA_ID, /^G-[A-Z0-9]+$/);
 export const ANALYTICS_ENABLED = Boolean(GTM_ID || GA_ID);
 
