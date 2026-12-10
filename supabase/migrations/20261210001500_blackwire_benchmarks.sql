@@ -2,7 +2,7 @@
 -- Chaque axe est noté sur 100 indépendamment, comme dans le radar ; « global » est le repère du score global.
 -- Source unique des valeurs : lib/radar/benchmarks.ts. Les lignes ci-dessous sont générées par
 -- « npm run benchmarks:sql » ; un test vérifie qu'elles restent identiques au fichier TypeScript.
--- NON APPLIQUÉE : à appliquer sur le projet Supabase « Apps » après accord.
+-- Appliquée sur le projet Supabase « Apps » (mzqleykmqbotbmwbgfpb) le 2026-12-10.
 
 create table if not exists blackwire.benchmarks (
   id bigint generated always as identity primary key,
