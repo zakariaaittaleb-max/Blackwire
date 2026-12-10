@@ -128,7 +128,7 @@ test("la validation serveur rejette les valeurs hors échelle et les champs inva
   }
 });
 
-test("repères : zone × périmètre, un score sur 100 par axe, sectoriel non publié jamais inventé", async () => {
+test("repères : zone × périmètre, un score sur 100 par axe, sectoriels marqués estimés", async () => {
   const { ZONES, formatBenchmark, resolveBenchmark } = await import("./benchmarks.ts");
   assert.deepEqual(ZONES.map((z) => z.zone).sort(), ["maroc", "ue"]);
   for (const z of ZONES) {
@@ -147,8 +147,28 @@ test("repères : zone × périmètre, un score sur 100 par axe, sectoriel non pu
   assert.equal(ueGlobal.label, "UE · tous secteurs");
   assert.equal(formatBenchmark(ueGlobal.set!.axes.ia), "19");
   assert.equal(formatBenchmark(resolveBenchmark("maroc", "global", "sante", "Santé").set!.global), "≈ 30 (25–35)");
+  for (const z of ZONES) {
+    for (const sector of SECTORS) {
+      const r = resolveBenchmark(z.zone, "secteur", sector.id, sector.label);
+      assert.ok(r.set, `${z.zone} · ${sector.id} : repère sectoriel attendu`);
+      // Aucun chiffre sectoriel n'est publié tel quel : tout repère sectoriel est une estimation.
+      for (const v of [r.set!.global, ...AXES.map((a) => r.set!.axes[a.id])]) assert.equal(v.status, "estimé", `${z.zone} · ${sector.id}`);
+    }
+  }
   const marocSante = resolveBenchmark("maroc", "secteur", "sante", "Santé");
   assert.equal(marocSante.label, "Maroc · Santé");
-  assert.equal(marocSante.set, null);
-  assert.ok(marocSante.pending.length > 0);
+  const inconnu = resolveBenchmark("maroc", "secteur", "inexistant", "Inexistant");
+  assert.equal(inconnu.set, null);
+  assert.ok(inconnu.pending.length > 0);
+});
+
+test("la migration Supabase des repères correspond à lib/radar/benchmarks.ts", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const { benchmarksSql } = await import("./benchmarks-sql.ts");
+  const dir = new URL("../../supabase/migrations/", import.meta.url);
+  const file = readdirSync(dir).find((f) => f.endsWith("_blackwire_benchmarks.sql"));
+  assert.ok(file, "migration des repères absente");
+  const sql = readFileSync(new URL(file!, dir), "utf8");
+  const insert = sql.slice(sql.indexOf("insert into blackwire.benchmarks")).trim();
+  assert.equal(insert, benchmarksSql().trim(), "relancer npm run benchmarks:sql et mettre à jour la migration");
 });
