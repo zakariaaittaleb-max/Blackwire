@@ -10,8 +10,9 @@
  *
  * Statut de chaque valeur :
  *   - "lu"     : chiffre repris d'une source publiée.
- *   - "estimé" : valeur déduite par Blackwire (taux d'adoption, moyenne globale) ; elle porte
- *                une fourchette et sera remplacée par une donnée publiée.
+ *   - "estimé" : valeur déduite par Blackwire à partir de chiffres publiés (méthode dans la note) ;
+ *                elle porte une fourchette et sera remplacée par une donnée publiée.
+ * Vérification des valeurs et des sources : décembre 2026, sources primaires lues en entier.
  * Un repère sectoriel absent de `sectors` n'est pas publié : il n'est ni tracé ni inventé.
  *
  * Ce fichier ne contient que des données. Les valeurs sont à mettre à jour ici seulement.
@@ -50,112 +51,100 @@ export interface ZoneBenchmarks {
 }
 
 const JRC = {
-  name: "JRC, réseau EDIH : Digital Maturity Assessment (EUR 40272, 2025)",
-  url: "https://publications.jrc.ec.europa.eu/repository/handle/JRC140547",
+  name: "JRC, réseau EDIH : Digital Maturity Assessment (JRC140547, EUR 40272, 2025), tableau 2 et figures 28, 30, 31",
+  url: "https://publications.jrc.ec.europa.eu/repository/bitstream/JRC140547/JRC140547_01.pdf",
 };
 const WB_FAT = {
-  name: "Banque mondiale, Morocco Economic Update 2025 (enquête FAT 2024, 1 256 entreprises)",
+  name: "Banque mondiale, Morocco Economic Update été 2026, chap. 3 (enquête FAT 2024, 1 256 entreprises de 5 salariés et plus)",
   url: "https://documents1.worldbank.org/curated/en/099250107202635777/pdf/IDU-016f28a8-d4b9-4bdd-b13d-cca0a2f42ab4.pdf",
 };
+const WB_ES = {
+  name: "Banque mondiale, Enterprise Survey Maroc 2023 (598 entreprises), profil pays",
+  url: "https://espanol.enterprisesurveys.org/content/dam/enterprisesurveys/documents/country/Morocco-2023.pdf",
+};
 const WB_AI = {
-  name: "Banque mondiale, AI Adoption in MENAAP (enquêtes entreprises)",
+  name: "Banque mondiale, AI Adoption in MENAAP (enquêtes entreprises, 2026)",
   url: "https://thedocs.worldbank.org/en/doc/c749b541398f6b28ab8a64250b52e5fa-0280032026/original/udomsaph-AIAdoption-20260120.pdf",
 };
-
+const HCP = {
+  name: "HCP, Intégration des TIC au niveau entreprises au Maroc (enquêtes 2019 et 2020)",
+  url: "https://www.hcp.ma/file/233201/",
+};
 const EUROSTAT_AI = {
-  name: "Eurostat, Use of artificial intelligence in enterprises (2024)",
-  url: "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Use_of_artificial_intelligence_in_enterprises",
+  name: "Eurostat, Artificial intelligence by NACE Rev. 2 activity (isoc_eb_ain2), entreprises de 10 salariés et plus",
+  url: "https://ec.europa.eu/eurostat/databrowser/view/isoc_eb_ain2/default/table",
+};
+const EUROSTAT_DII = {
+  name: "Eurostat, Digital Intensity by NACE Rev. 2 activity (isoc_e_diin2), entreprises de 10 salariés et plus",
+  url: "https://ec.europa.eu/eurostat/databrowser/view/isoc_e_diin2/default/table",
 };
 const SANTE_MA = {
   name: "TelQuel, Digitalisation des cabinets médicaux (2026), enquête Doukkali",
   url: "https://telquel.ma/2026/05/05/digitalisation-des-cabinets-medicaux-un-marche-en-pleine-expansion_1987826",
 };
-const BAM = {
-  name: "Bank Al-Maghrib, Rapport annuel sur la supervision bancaire 2024",
-  url: "https://www.bkam.ma/content/download/828688/9035256/Rapport%20DSB%202024.pdf",
-};
-const UN_EGOV = {
-  name: "ONU DESA, E-Government Survey 2024 : profil Maroc",
-  url: "https://publicadministration.un.org/egovkb/en-us/Data/Country-Information/id/115-Morocco",
-};
 
-type Offsets = Partial<Record<AxisId | "global", number>>;
+type Source = { name: string; url: string };
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
-
-/**
- * Repère sectoriel estimé = repère de la zone + décalage justifié par une source sectorielle.
- * Faute de moyenne sectorielle publiée, la fourchette est élargie à ±10 points.
- * `reasons` explique chaque décalage non nul ; `fallback` s'applique aux axes sans décalage.
- */
-function sectorEstimate(
-  base: BenchmarkSet,
-  offsets: Offsets,
-  reasons: Partial<Record<AxisId | "global", string>>,
-  fallback: string,
-  extraSources: { name: string; url: string }[],
-  globalOverride?: BenchmarkValue,
-): BenchmarkSet {
-  const make = (key: AxisId | "global", v: BenchmarkValue): BenchmarkValue => {
-    const off = offsets[key] ?? 0;
-    const value = clamp(v.value + off);
-    const note = off !== 0 ? `${off > 0 ? "+" : ""}${off} points par rapport au repère global : ${reasons[key]}` : fallback;
-    return { value, low: clamp(value - 10), high: clamp(value + 10), status: "estimé", note };
-  };
-  const axes = Object.fromEntries(
-    (Object.keys(base.axes) as AxisId[]).map((a) => [a, make(a, base.axes[a])]),
-  ) as Record<AxisId, BenchmarkValue>;
-  const sources = [...base.sources, ...extraSources].filter((src, i, all) => all.findIndex((x) => x.url === src.url) === i);
-  return { global: globalOverride ?? make("global", base.global), axes, sources };
-}
-
-const ueAxisFromGlobal = (note: string): BenchmarkValue => ({
-  value: 40,
-  low: 30,
-  high: 50,
-  status: "estimé",
-  note: `Moyenne globale PME UE, en attendant la valeur publiée pour cet axe. ${note}`,
-});
-
-const MAROC_ALL: BenchmarkSet = {
-  global: {
-    value: 30,
-    low: 25,
-    high: 35,
-    status: "estimé",
-    note: "Firme marocaine typique à 2,2 sur 5 (indice de sophistication technologique FAT), converti comme le radar : (2,2 − 1) / 4 × 100.",
-  },
-  axes: {
-    digitalisation: { value: 30, low: 25, high: 35, status: "estimé", note: "Environ 45 % des entreprises avaient leur propre site web en 2019." },
-    infrastructure: { value: 22, low: 15, high: 30, status: "estimé", note: "8 % des établissements utilisent un ERP et 31 % un logiciel spécialisé (FAT 2024)." },
-    data: { value: 28, low: 20, high: 35, status: "estimé", note: "Aucune source marocaine directe : proche du repère global." },
-    ia: { value: 10, low: 5, high: 15, status: "estimé", note: "Adoption de l'IA quasi nulle dans les entreprises marocaines interrogées." },
-    competences: { value: 30, low: 25, high: 35, status: "estimé", note: "Aucune source marocaine directe : repère global." },
-  },
-  sources: [WB_FAT, WB_AI],
-};
+const lu = (value: number, note: string): BenchmarkValue => ({ value, low: value, high: value, status: "lu", note });
+const est = (value: number, low: number, high: number, note: string): BenchmarkValue => ({ value, low, high, status: "estimé", note });
+const uniq = (sources: Source[]) => sources.filter((src, i, all) => all.findIndex((x) => x.url === src.url) === i);
 
 const UE_ALL: BenchmarkSet = {
-  global: { value: 40, low: 40, high: 40, status: "lu", note: "Score moyen des PME évaluées par l'EU DMA (plus de 10 000 PME)." },
+  global: lu(40, "Score moyen des 8 327 PME évaluées par l'EU DMA jusqu'en septembre 2024 (JRC, tableau 2)."),
   axes: {
-    digitalisation: ueAxisFromGlobal("La stratégie digitale fait partie des dimensions les mieux notées."),
-    infrastructure: ueAxisFromGlobal("La préparation numérique fait partie des dimensions les moins bien notées."),
-    data: ueAxisFromGlobal("La gestion des données fait partie des dimensions les mieux notées."),
-    ia: { value: 19, low: 19, high: 19, status: "lu", note: "Dimension Automatisation & IA : moyenne de 19 sur 100." },
-    competences: ueAxisFromGlobal("La dimension humaine fait partie des dimensions les mieux notées."),
+    digitalisation: lu(47, "Dimension Digital Business Strategy : moyenne de 47 sur 100 (JRC, tableau 2)."),
+    infrastructure: lu(34, "Dimension Digital Readiness : moyenne de 34 sur 100 ; technologies de base 50, avancées 18 (JRC, tableau 2)."),
+    data: lu(49, "Dimension Data Management : moyenne de 49 sur 100 (JRC, tableau 2)."),
+    ia: lu(19, "Dimension Automation & AI : moyenne de 19 sur 100 (JRC, tableau 2)."),
+    competences: lu(50, "Dimension Human-Centric Digitalisation : moyenne de 50 sur 100 ; compétences 46, engagement 54 (JRC, tableau 2)."),
   },
   sources: [JRC],
 };
 
-const MA_NONE = "Aucune donnée marocaine publiée pour ce secteur et cet axe : repère Maroc global, fourchette élargie à ±10.";
-const UE_NONE = "Moyenne sectorielle non lue (JRC figure 30, Eurostat isoc_e_diin2) : repère UE global, fourchette élargie à ±10.";
-/** JRC : les moyennes sectorielles vont de 30 à 50 sur 100, sauf l'agriculture. */
-const UE_SECTOR_GLOBAL: BenchmarkValue = {
-  value: 40,
-  low: 30,
-  high: 50,
-  status: "estimé",
-  note: "Le JRC indique des moyennes sectorielles comprises entre 30 et 50 sur 100 (hors agriculture) ; valeur exacte du secteur non lue.",
+/**
+ * Repère UE d'un secteur : le score global du secteur est publié (JRC, figures 30 et 31), pas ses dimensions.
+ * Chaque axe = dimension UE × (score du secteur ÷ 40), fourchette ±5.
+ */
+function ueSector(global: BenchmarkValue, extra: Source[] = [], axisNotes: Partial<Record<AxisId, string>> = {}): BenchmarkSet {
+  const ratio = global.value / UE_ALL.global.value;
+  const axes = Object.fromEntries(
+    (Object.keys(UE_ALL.axes) as AxisId[]).map((a) => {
+      const value = clamp(UE_ALL.axes[a].value * ratio);
+      const note = `Dimension UE (${UE_ALL.axes[a].value}) mise à l'échelle du score du secteur (${global.value} / 40) : le JRC ne publie pas les dimensions par secteur.${axisNotes[a] ? ` ${axisNotes[a]}` : ""}`;
+      return [a, est(value, clamp(value - 5), clamp(value + 5), note)];
+    }),
+  ) as Record<AxisId, BenchmarkValue>;
+  return { global, axes, sources: uniq([JRC, ...extra]) };
+}
+
+const MAROC_ALL: BenchmarkSet = {
+  global: est(
+    21,
+    16,
+    27,
+    "Enquête FAT 2024 : entreprise marocaine moyenne vers 1,7 (industrie) et 1,8 (services) sur 5. Conversion directe : 19 ; recalée sur l'échelle EU DMA par la Pologne et la Croatie, présentes dans les deux enquêtes : 23 à 26. Moyenne des axes : 21.",
+  ),
+  axes: {
+    digitalisation: est(28, 20, 35, "31 % des entreprises avaient leur propre site web en 2019 (HCP ; France 70 %). 63 % ont un site ou une page sur les réseaux sociaux, 24 % acceptent les paiements numériques (Enterprise Survey 2023)."),
+    infrastructure: est(21, 15, 28, "31 % des établissements utilisent un logiciel spécialisé et 8 % un ERP (FAT 2024) ; 20 % stockent leurs fichiers chez un prestataire externe (HCP 2019)."),
+    data: est(23, 15, 30, "Suivi des indicateurs de performance : 15,6 sur 100, moitié de la moyenne Moyen-Orient et Afrique du Nord (Enterprise Survey 2023) ; 16 % ont un logiciel de gestion de la relation client (HCP 2019)."),
+    ia: est(10, 5, 15, "Aucune entreprise utilisatrice d'IA parmi les 95 entreprises innovantes interrogées en 2023 (Banque mondiale) ; UE : 19 sur 100 en moyenne, 17 pour les entreprises de 0 à 9 salariés (JRC)."),
+    competences: est(24, 17, 30, "8,8 % des entreprises offrent une formation formelle, contre 17,5 % en Moyen-Orient et Afrique du Nord (Enterprise Survey 2023) ; 86 % n'ont recruté aucun spécialiste TIC entre 2016 et 2018 (HCP)."),
+  },
+  sources: [WB_FAT, WB_ES, WB_AI, HCP],
 };
+
+/** Repère Maroc d'un secteur : repère Maroc global + décalage uniforme, fourchette élargie à ±10 (aucune moyenne sectorielle publiée). */
+function marocSector(offset: number, note: string, extra: Source[] = []): BenchmarkSet {
+  const make = (v: BenchmarkValue): BenchmarkValue => {
+    const value = clamp(v.value + offset);
+    return est(value, clamp(value - 10), clamp(value + 10), note);
+  };
+  const axes = Object.fromEntries((Object.keys(MAROC_ALL.axes) as AxisId[]).map((a) => [a, make(MAROC_ALL.axes[a])])) as Record<AxisId, BenchmarkValue>;
+  return { global: make(MAROC_ALL.global), axes, sources: uniq([...MAROC_ALL.sources, ...extra]) };
+}
+
+const MA_NONE = "Aucune donnée marocaine publiée pour ce secteur : repère Maroc global, fourchette élargie à ±10.";
 
 export const ZONES: ZoneBenchmarks[] = [
   {
@@ -163,47 +152,25 @@ export const ZONES: ZoneBenchmarks[] = [
     short: "Maroc",
     all: MAROC_ALL,
     sectors: {
-      sante: sectorEstimate(
-        MAROC_ALL,
-        { data: 5, infrastructure: 5, global: 2 },
-        {
-          data: "plus de 60 % des spécialistes et environ 30 % des généralistes ont un dossier patient informatisé ; la moitié des cliniques privées en déclarent un.",
-          infrastructure: "les services de santé détiennent 14 % des terminaux de paiement installés, deuxième secteur après la grande distribution.",
-          global: "effet des axes Data et Infrastructure.",
-        },
-        MA_NONE,
-        [SANTE_MA, BAM],
+      sante: marocSector(
+        0,
+        "Aucune moyenne sectorielle comparable : repère Maroc global, fourchette ±10. Plus de 60 % des spécialistes et environ 30 % des généralistes ont un dossier patient informatisé (enquête d'éditeur), sans point de comparaison avec les autres secteurs.",
+        [SANTE_MA],
       ),
-      liberal: sectorEstimate(MAROC_ALL, {}, {}, MA_NONE, []),
-      industrie: sectorEstimate(
-        MAROC_ALL,
-        {},
-        {},
-        "Enquête FAT : secteurs contrastés (automobile et habillement au-dessus de la moyenne ; sidérurgie, agroalimentaire et cuir en dessous) : repère global, fourchette élargie à ±10.",
-        [],
+      liberal: marocSector(0, MA_NONE),
+      industrie: marocSector(
+        0,
+        "Sources contradictoires : automobile et habillement au-dessus de la moyenne, sidérurgie, agroalimentaire et cuir en dessous (FAT 2024) ; électrique et électronique très au-dessus, chimie et agroalimentaire légèrement au-dessus (HCP 2019). Repère Maroc global, fourchette ±10.",
       ),
-      retail: sectorEstimate(
-        MAROC_ALL,
-        { infrastructure: -5, data: -5, global: -3 },
-        {
-          infrastructure: "enquête FAT : le commerce de gros et de détail est sous la médiane nationale de sophistication technologique.",
-          data: "enquête FAT : le commerce de gros et de détail est sous la médiane nationale de sophistication technologique.",
-          global: "commerce de gros et de détail sous la médiane nationale (FAT).",
-        },
-        MA_NONE,
-        [BAM],
+      retail: marocSector(
+        -3,
+        "−3 points sur chaque axe : le commerce est sous la médiane de sophistication technologique (FAT 2024) et sous la moyenne d'intégration des TIC (HCP 2019). Aucune des deux sources ne dit sur quel axe porte l'écart.",
       ),
-      services: sectorEstimate(
-        MAROC_ALL,
-        { digitalisation: 5, global: 2 },
-        {
-          digitalisation: "enquête FAT : hébergement et autres services au-dessus de la moyenne ; administration : indice ONU de services en ligne 0,56 (rang EGDI 90 sur 193 en 2024).",
-          global: "effet de l'axe Digitalisation.",
-        },
-        MA_NONE,
-        [UN_EGOV],
+      services: marocSector(
+        0,
+        "Sources contradictoires : hébergement et autres services au-dessus de la moyenne (FAT 2024), services non financiers en dessous (HCP 2019). Repère Maroc global, fourchette ±10.",
       ),
-      autre: sectorEstimate(MAROC_ALL, {}, {}, MA_NONE, []),
+      autre: marocSector(0, MA_NONE),
     },
     sectorPending: "Aucune étude marocaine publiée par secteur : repère calculé dès 30 réponses Blackwire du secteur, ou à la sortie de l'étude GIZ sur les TPME.",
   },
@@ -212,21 +179,23 @@ export const ZONES: ZoneBenchmarks[] = [
     short: "UE",
     all: UE_ALL,
     sectors: {
-      sante: sectorEstimate(UE_ALL, {}, {}, UE_NONE, [], UE_SECTOR_GLOBAL),
-      liberal: sectorEstimate(
-        UE_ALL,
-        { ia: 10 },
-        { ia: "30,5 % des entreprises des activités spécialisées, scientifiques et techniques utilisent l'IA, contre 13,5 % en moyenne (Eurostat 2024)." },
-        UE_NONE,
-        [EUROSTAT_AI],
-        UE_SECTOR_GLOBAL,
+      sante: ueSector(lu(40, "Santé humaine et action sociale (NACE Q) : 39,5 sur 100, environ 170 évaluations (JRC, figures 30 et 31, lu sur le graphique).")),
+      liberal: ueSector(
+        lu(41, "Activités spécialisées, scientifiques et techniques (NACE M) : 41 sur 100, environ 940 évaluations (JRC, figures 30 et 31, lu sur le graphique)."),
+        [EUROSTAT_AI, EUROSTAT_DII],
+        { ia: "30,5 % des entreprises de ce secteur utilisent l'IA, contre 13,5 % en moyenne (Eurostat 2024) : écart non convertible en points." },
       ),
-      industrie: sectorEstimate(UE_ALL, {}, {}, UE_NONE, [], UE_SECTOR_GLOBAL),
-      retail: sectorEstimate(UE_ALL, {}, {}, UE_NONE, [], UE_SECTOR_GLOBAL),
-      services: sectorEstimate(UE_ALL, {}, {}, UE_NONE, [], UE_SECTOR_GLOBAL),
-      autre: sectorEstimate(UE_ALL, {}, {}, UE_NONE, [], UE_SECTOR_GLOBAL),
+      industrie: ueSector(
+        lu(43, "Industrie manufacturière (NACE C) : 43 sur 100, 1 640 évaluations (JRC, figures 30 et 31, lu sur le graphique) ; transport et entreposage (NACE H) : 37,5."),
+        [EUROSTAT_DII],
+      ),
+      retail: ueSector(lu(39, "Commerce de gros et de détail (NACE G) : 39 sur 100, environ 800 évaluations (JRC, figures 30 et 31, lu sur le graphique).")),
+      services: ueSector(
+        est(37, 34, 40, "Moyenne des services administratifs et de soutien (37,3), de l'éducation (37,8) et des autres services (35,7) (JRC, figure 30) ; le secteur public est évalué à part et n'est pas publié par secteur."),
+      ),
+      autre: ueSector(lu(40, "Moyenne de toutes les PME évaluées (JRC, tableau 2).")),
     },
-    sectorPending: "Moyennes par secteur publiées par le JRC (figures 30 et 31 du rapport EUR 40272) : à reporter ici.",
+    sectorPending: "Moyennes sectorielles publiées par le JRC (figures 30 et 31 du rapport EUR 40272).",
   },
 ];
 
