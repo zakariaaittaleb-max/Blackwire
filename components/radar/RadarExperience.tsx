@@ -23,6 +23,7 @@ import { NOTES_MAX, SECTOR_OTHER_MAX, parseSectorOther, validateLead, type Field
 import { DEFAULT_SCOPE, DEPARTEMENT_NAME_MAX, adaptPrompt, adaptText, parseScope, scopeLabel, type Scope, type ScopeType } from "@/lib/radar/scope";
 import { COUNTRIES, DEFAULT_COUNTRY_ISO, composePhone, countryByIso } from "@/lib/radar/phone";
 import { company, whatsappUrl } from "@/config/company";
+import { track } from "@/lib/analytics";
 
 /* ───────────────────────── État & persistance ───────────────────────── */
 
@@ -95,6 +96,11 @@ export default function RadarExperience() {
     }
     go({ ...INITIAL, step: "profile" });
   };
+
+  // Entonnoir du Radar dans GA4 : une étape vue = un événement (aucune donnée personnelle).
+  useEffect(() => {
+    track("radar_step", { step: state.step });
+  }, [state.step]);
 
   const dark = state.step === "intro" || state.step === "results";
 
@@ -644,6 +650,7 @@ function Gate({
         return;
       }
       if (!res.ok || !data.result) throw new Error(data.error || "Erreur serveur");
+      track("generate_lead", { form: "radar", sector: sectorId, size: sizeId, rdv_mode: fullLead.rdvMode });
       onDone(data.result as RadarResult, fullLead);
     } catch {
       setStatus("error");

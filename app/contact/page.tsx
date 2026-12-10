@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import SiteHeader from '@/components/home/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { company, whatsappUrl } from '@/config/company';
+import { track } from '@/lib/analytics';
 
 const SUBJECT_OPTIONS = [
   "Audit digital",
@@ -66,6 +67,7 @@ export default function ContactPage() {
         throw new Error("Erreur lors de l'envoi");
       }
 
+      track('generate_lead', { form: 'contact', subject: formData.subjectType });
       setIsSubmitting(false);
       setIsSubmitted(true);
       setFormData({ name: '', email: '', subjectType: '', customSubject: '', message: '' });

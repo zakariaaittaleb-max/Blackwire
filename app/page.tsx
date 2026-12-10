@@ -7,6 +7,9 @@ import ResultsPreview from "@/components/home/ResultsPreview";
 import AccompagnementSection from "@/components/home/AccompagnementSection";
 import FinancementSection from "@/components/home/FinancementSection";
 import FaqSection from "@/components/home/FaqSection";
+import { FAQ } from "@/lib/content/faq";
+import JsonLd from "@/components/JsonLd";
+import { faqSchema, radarServiceSchema } from "@/lib/seo/schema";
 import FinalCta from "@/components/home/FinalCta";
 import SiteFooter from "@/components/SiteFooter";
 
@@ -18,6 +21,7 @@ import SiteFooter from "@/components/SiteFooter";
 export default function Home() {
   return (
     <main className="overflow-x-clip">
+      <JsonLd data={[radarServiceSchema(), faqSchema(FAQ)]} />
       <SiteHeader />
       <HeroRadar />
       <MethodSection />
