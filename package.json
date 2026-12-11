@@ -7,11 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/radar/radar.test.ts lib/leads/leads.test.ts",
+    "test": "node --test lib/radar/radar.test.ts lib/leads/leads.test.ts lib/admin/admin.test.ts",
     "test:radar": "node --test lib/radar/radar.test.ts"
   },
   "dependencies": {
     "@vercel/speed-insights": "^2.0.0",
+    "exceljs": "^4.4.0",
     "framer-motion": "^13.2.0",
     "jspdf": "^3.0.4",
     "lenis": "^1.3.26",

@@ -1,0 +1,186 @@
+/**
+ * Espace administrateur : lecture des leads stockés dans Supabase.
+ *
+ * Le site ne détient que la clé publique. L'accès repose sur des fonctions Supabase
+ * (voir supabase/migrations/20261211160000_blackwire_admin_access.sql) qui vérifient
+ * l'identifiant, le mot de passe (bcrypt) et un jeton de session. Rien ici ne modifie un lead.
+ * Ce module n'est importé que côté serveur (pages /admin et routes /api/admin).
+ */
+import { AXES, COMPANY_SIZES, QUESTIONS, SECTORS, type AxisId } from "../radar/framework.ts";
+
+export const ADMIN_COOKIE = "bw_admin";
+export const ADMIN_SESSION_SECONDS = 12 * 60 * 60;
+
+// Valeurs publiques par conception (clé « publishable »), comme dans lib/leads.
+const SUPABASE_URL = "https://mzqleykmqbotbmwbgfpb.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_P_7no3R1V7BmqgBPZYbRag_EpUTwAHy";
+
+export interface Lead {
+  id: string;
+  created_at: string;
+  last_contact_at: string | null;
+  source: "radar" | "contact";
+  name: string;
+  email: string;
+  phone: string | null;
+  role: string | null;
+  rdv_mode: "visio" | "presentiel" | "indifferent" | null;
+  sector_id: string | null;
+  size_id: string | null;
+  subject: string | null;
+  message: string | null;
+  answers: Record<string, number> | null;
+  global_score: number | null;
+  global_level: number | null;
+  axis_scores: Partial<Record<AxisId, number>> | null;
+  roadmap: unknown;
+  framework_version: string | null;
+  consent: boolean;
+  email_delivered: boolean | null;
+  odoo_lead_id: number | null;
+  odoo_error: string | null;
+  status: string;
+}
+
+export class Unauthorized extends Error {}
+
+/**
+ * Redirection 303 avec une adresse relative : le navigateur reste sur le domaine qu'il utilise
+ * (le cookie de session y est attaché), quel que soit l'hôte vu par le serveur.
+ */
+export function seeOther(path: string): Response {
+  return new Response(null, { status: 303, headers: { Location: path, "Cache-Control": "no-store" } });
+}
+
+async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const url = (process.env.SUPABASE_URL || SUPABASE_URL).replace(/\/+$/, "");
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY;
+  const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: key },
+    body: JSON.stringify(args),
+    signal: AbortSignal.timeout(15000),
+    cache: "no-store",
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const code = body && typeof body === "object" ? (body as { code?: string }).code : undefined;
+    if (code === "28000") throw new Unauthorized();
+    throw new Error(`Supabase ${fn} : HTTP ${res.status}`);
+  }
+  return body as T;
+}
+
+/** Renvoie un jeton de session, ou null si l'accès est refusé (ou bloqué après trop d'essais). */
+export async function adminLogin(user: string, password: string): Promise<string | null> {
+  const token = await rpc<string | null>("blackwire_admin_login", { p_user: user, p_password: password });
+  return typeof token === "string" && token.length >= 32 ? token : null;
+}
+
+export async function adminLogout(token: string): Promise<void> {
+  await rpc("blackwire_admin_logout", { p_token: token });
+}
+
+export async function adminLeads(token: string | undefined): Promise<{ user: string; leads: Lead[] }> {
+  if (!token) throw new Unauthorized();
+  return rpc<{ user: string; leads: Lead[] }>("blackwire_admin_leads", { p_token: token });
+}
+
+export async function adminChangePassword(token: string, oldPassword: string, newPassword: string): Promise<boolean> {
+  return (await rpc<boolean>("blackwire_admin_change_password", { p_token: token, p_old: oldPassword, p_new: newPassword })) === true;
+}
+
+/* ───────────────────────── Libellés ───────────────────────── */
+
+export const sectorLabel = (id: string | null) => (id ? (SECTORS.find((s) => s.id === id)?.label ?? id) : "");
+export const sizeLabel = (id: string | null) => (id ? (COMPANY_SIZES.find((s) => s.id === id)?.label ?? id) : "");
+export const LEVEL_NAMES = ["Initial", "Géré", "Défini", "Mesuré", "Optimisé"];
+export const levelLabel = (level: number | null) => (level && level >= 1 && level <= 5 ? LEVEL_NAMES[level - 1] : "");
+export const RDV_LABELS: Record<string, string> = { visio: "Visio", presentiel: "Présentiel", indifferent: "Indifférent" };
+export const STATUS_LABELS: Record<string, string> = { nouveau: "Nouveau", rappele: "Rappelé", rdv: "RDV", client: "Client", perdu: "Perdu" };
+
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString("fr-MA", {
+    timeZone: "Africa/Casablanca",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+/** Nombre de leads reçus sur les `days` derniers jours. */
+export function countSince(leads: Lead[], days: number, now = Date.now()): number {
+  const since = now - days * 24 * 3600 * 1000;
+  return leads.filter((l) => new Date(l.created_at).getTime() >= since).length;
+}
+
+/** Éléments de la feuille de route enregistrée (titres seulement), quelle que soit sa forme exacte. */
+export function roadmapTitles(roadmap: unknown): string[] {
+  if (!Array.isArray(roadmap)) return [];
+  return roadmap
+    .map((r) => (r && typeof r === "object" ? (r as { title?: unknown; horizon?: unknown }) : null))
+    .filter((r): r is { title?: unknown; horizon?: unknown } => !!r && typeof r.title === "string")
+    .map((r) => (typeof r.horizon === "string" ? `${r.title} (${r.horizon})` : String(r.title)));
+}
+
+/* ───────────────────────── Synthèse par secteur ───────────────────────── */
+
+export interface SectorSynthesis {
+  id: string;
+  label: string;
+  n: number;
+  globalMean: number | null;
+  globalMedian: number | null;
+  globalMin: number | null;
+  globalMax: number | null;
+  /** Moyenne par axe, sur les diagnostics qui ont cet axe. */
+  axes: { id: AxisId; name: string; short: string; mean: number | null }[];
+  /** Répartition par niveau de maturité global (index 0 = Initial). */
+  levels: number[];
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+const mean = (xs: number[]) => (xs.length ? round1(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
+function median(xs: number[]): number | null {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return round1(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2);
+}
+
+function synthesize(id: string, label: string, diagnostics: Lead[]): SectorSynthesis {
+  const globals = diagnostics.map((d) => Number(d.global_score)).filter(Number.isFinite);
+  const levels = [0, 0, 0, 0, 0];
+  for (const d of diagnostics) if (d.global_level && d.global_level >= 1 && d.global_level <= 5) levels[d.global_level - 1]++;
+  return {
+    id,
+    label,
+    n: diagnostics.length,
+    globalMean: mean(globals),
+    globalMedian: median(globals),
+    globalMin: globals.length ? Math.min(...globals) : null,
+    globalMax: globals.length ? Math.max(...globals) : null,
+    axes: AXES.map((a) => ({
+      id: a.id,
+      name: a.name,
+      short: a.short,
+      mean: mean(diagnostics.map((d) => Number(d.axis_scores?.[a.id])).filter(Number.isFinite)),
+    })),
+    levels,
+  };
+}
+
+/** Synthèse de tous les diagnostics Radar, puis de chaque secteur (les secteurs vides sont omis). */
+export function sectorSyntheses(leads: Lead[]): { all: SectorSynthesis; sectors: SectorSynthesis[] } {
+  const diagnostics = leads.filter((l) => l.source === "radar" && l.global_score !== null);
+  const known = new Set(SECTORS.map((s) => s.id));
+  const sectors = SECTORS.map((s) => synthesize(s.id, s.label, diagnostics.filter((d) => d.sector_id === s.id)));
+  const others = diagnostics.filter((d) => !known.has(d.sector_id ?? ""));
+  if (others.length) sectors.push(synthesize("inconnu", "Secteur non renseigné", others));
+  return { all: synthesize("tous", "Tous secteurs", diagnostics), sectors: sectors.filter((s) => s.n > 0) };
+}
+
+/** Colonnes des réponses, dans l'ordre du référentiel. */
+export const ANSWER_COLUMNS = QUESTIONS.map((q) => ({ id: q.id, axis: q.axis, criterion: q.criterion }));
