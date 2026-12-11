@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ANALYTICS_ENABLED, OPEN_CONSENT_EVENT, readConsent, saveConsent, type ConsentChoice } from "@/lib/analytics";
 
 /**
@@ -9,6 +10,7 @@ import { ANALYTICS_ENABLED, OPEN_CONSENT_EVENT, readConsent, saveConsent, type C
  * l'UE). « Refuser » est aussi visible qu'« Accepter ». Rouvrable depuis le pied de page.
  */
 export default function ConsentBanner() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -25,7 +27,8 @@ export default function ConsentBanner() {
     };
   }, []);
 
-  if (!open) return null;
+  // Pas de bandeau dans l'espace admin : il n'y a rien à mesurer.
+  if (!open || pathname?.startsWith("/admin")) return null;
 
   const choose = (c: ConsentChoice) => {
     saveConsent(c);
