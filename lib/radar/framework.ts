@@ -580,12 +580,35 @@ export interface Sector {
   /** Poids de chaque axe dans le score global (somme = 1). */
   weights: Record<AxisId, number>;
   rationale: string;
+  /**
+   * Repère d'expert : score moyen (sur 100) attendu d'une PME marocaine du secteur sur chaque axe.
+   * Il sert de point de départ au positionnement tant que les réponses réelles sont peu nombreuses,
+   * puis s'efface à mesure qu'elles s'accumulent (voir benchmark.ts).
+   */
+  reference: Record<AxisId, number>;
 }
+
+/**
+ * Positionnement sectoriel.
+ *   - BENCHMARK_PRIOR_WEIGHT : poids du repère d'expert, exprimé en nombre de répondants.
+ *     Avec 20 réponses réelles, repère et mesure comptent à parts égales ; avec 80, la mesure pèse 80 %.
+ *   - BENCHMARK_MIN_PERCENTILE : effectif à partir duquel on affiche un rang (« mieux que X % »).
+ *   - BENCHMARK_TOLERANCE : écart (en points) en deçà duquel on parle de « dans la moyenne ».
+ */
+export const BENCHMARK_PRIOR_WEIGHT = 20;
+export const BENCHMARK_MIN_PERCENTILE = 20;
+export const BENCHMARK_TOLERANCE = 5;
 
 /**
  * Pondération par secteur — hypothèses Blackwire v2.
  * Ces poids sont des choix d'expert, à recalibrer quand les données collectées
  * le permettront. Ils sont affichés au répondant pour rester transparents.
+ *
+ * Repères (reference) — hypothèses Blackwire v2, à recalibrer sur les réponses réelles.
+ * Ils placent la PME type au niveau « Géré » (20-39), un peu au-dessus sur ce que le secteur
+ * a déjà dû numériser, et nettement plus bas sur l'IA, encore peu intégrée aux métiers.
+ * Ordres de grandeur cohérents avec l'indice d'intensité numérique d'Eurostat (une majorité
+ * de PME européennes au niveau « basique ») et avec un niveau d'équipement moindre au Maroc.
  */
 export const SECTORS: Sector[] = [
   {
@@ -593,6 +616,7 @@ export const SECTORS: Sector[] = [
     label: "Santé",
     examples: "Médecins, cliniques, laboratoires, paramédical",
     weights: { digitalisation: 0.2, infrastructure: 0.2, data: 0.3, ia: 0.1, competences: 0.2 },
+    reference: { digitalisation: 35, infrastructure: 35, data: 30, ia: 15, competences: 30 },
     rationale: "Données de santé sensibles : la maîtrise des données et la sécurité de l'infrastructure pèsent davantage, l'IA est à introduire avec prudence.",
   },
   {
@@ -600,6 +624,7 @@ export const SECTORS: Sector[] = [
     label: "Professions libérales & expertise",
     examples: "Experts-comptables, architectes, avocats, cabinets de conseil",
     weights: { digitalisation: 0.25, infrastructure: 0.15, data: 0.2, ia: 0.2, competences: 0.2 },
+    reference: { digitalisation: 45, infrastructure: 35, data: 35, ia: 25, competences: 35 },
     rationale: "Activité centrée sur les documents : la dématérialisation et l'automatisation créent le plus de valeur.",
   },
   {
@@ -607,6 +632,7 @@ export const SECTORS: Sector[] = [
     label: "Industrie & logistique",
     examples: "Production, supply chain, transport, distribution",
     weights: { digitalisation: 0.15, infrastructure: 0.3, data: 0.25, ia: 0.15, competences: 0.15 },
+    reference: { digitalisation: 35, infrastructure: 40, data: 35, ia: 15, competences: 30 },
     rationale: "Flux physiques à synchroniser : l'ERP, le réseau des sites et l'intégration des données sont déterminants.",
   },
   {
@@ -614,6 +640,7 @@ export const SECTORS: Sector[] = [
     label: "Retail & e-commerce",
     examples: "Commerce, vente en ligne, franchises",
     weights: { digitalisation: 0.25, infrastructure: 0.2, data: 0.2, ia: 0.2, competences: 0.15 },
+    reference: { digitalisation: 45, infrastructure: 35, data: 35, ia: 20, competences: 30 },
     rationale: "La relation client en ligne, la disponibilité des systèmes de vente et la personnalisation par les données font la différence.",
   },
   {
@@ -621,6 +648,7 @@ export const SECTORS: Sector[] = [
     label: "Services & secteur public",
     examples: "Services B2B, administrations, associations, éducation",
     weights: { digitalisation: 0.25, infrastructure: 0.15, data: 0.2, ia: 0.15, competences: 0.25 },
+    reference: { digitalisation: 40, infrastructure: 30, data: 30, ia: 15, competences: 35 },
     rationale: "La dématérialisation des démarches et la montée en compétences des équipes sont prioritaires.",
   },
   {
@@ -628,6 +656,7 @@ export const SECTORS: Sector[] = [
     label: "Autre secteur",
     examples: "",
     weights: { digitalisation: 0.2, infrastructure: 0.2, data: 0.2, ia: 0.2, competences: 0.2 },
+    reference: { digitalisation: 40, infrastructure: 35, data: 32, ia: 18, competences: 32 },
     rationale: "Pondération égale entre les 5 axes, comme dans l'EU DMA.",
   },
 ];

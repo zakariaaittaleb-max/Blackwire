@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { processLead, type RadarSummary } from "@/lib/leads";
 import { AXES, COMPANY_SIZES, FRAMEWORK_VERSION, OFFERS, QUESTIONS } from "@/lib/radar/framework";
+import { computePositioning } from "@/lib/radar/benchmark";
 import { computeRadar, getSector, type RadarResult } from "@/lib/radar/scoring";
+import { fetchSectorStats } from "@/lib/radar/sectorStats";
 import { parseSubmission, type Submission } from "@/lib/radar/validation";
 
 /** Récapitulatif transmis à l'Edge Function (qui rend l'e-mail et la piste Odoo). */
@@ -48,6 +50,9 @@ export async function POST(request: Request) {
   const { lead } = submission;
   // Le score est toujours recalculé ici : on ne fait pas confiance à celui du navigateur.
   const result = computeRadar(submission.answers, submission.sectorId);
+
+  // Statistiques lues avant l'enregistrement du lead : le répondant n'est pas comparé à lui-même.
+  result.positioning = computePositioning(result, await fetchSectorStats(result));
 
   // Un échec d'un canal ne prive pas le visiteur de ses résultats : il est journalisé
   // et noté sur le lead en base.

@@ -2,7 +2,8 @@
  * Rapport PDF brandé du Radar Digital, généré dans le navigateur.
  * jsPDF est importé dynamiquement : il n'est téléchargé que si l'utilisateur clique.
  */
-import { AXES, MATURITY_LEVELS, OFFERS, REFERENCES, FRAMEWORK_VERSION, QUESTIONS } from "./framework.ts";
+import { AXES, BENCHMARK_PRIOR_WEIGHT, MATURITY_LEVELS, OFFERS, REFERENCES, FRAMEWORK_VERSION, QUESTIONS } from "./framework.ts";
+import { basisNote, positioningSentence } from "./benchmark.ts";
 import { getSector, type RadarResult } from "./scoring.ts";
 import { company } from "../../config/company.ts";
 
@@ -87,6 +88,20 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
   const levelSummary = MATURITY_LEVELS[result.globalLevel - 1].summary;
   doc.text(doc.splitTextToSize(t(levelSummary), 78), M, 89);
 
+  const pos = result.positioning;
+  if (pos) {
+    font("bold", 8);
+    color(GOLD);
+    doc.text(t("FACE À VOTRE SECTEUR"), M, 101);
+    font("normal", 8.5);
+    color([235, 233, 228]);
+    const posLines = doc.splitTextToSize(t(positioningSentence(pos)), 84);
+    doc.text(posLines, M, 106);
+    font("normal", 7);
+    color([160, 158, 152]);
+    doc.text(doc.splitTextToSize(t(basisNote(pos)), 84), M, 106 + posLines.length * 3.8 + 1);
+  }
+
   // Radar
   const cx = 143;
   const cy = 72;
@@ -115,6 +130,22 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
   doc.lines(deltas, poly[0][0], poly[0][1], [1, 1], "FD", true);
   fill(GOLD);
   for (const p of poly) doc.circle(p[0], p[1], 0.9, "F");
+  if (pos) {
+    // Repère du secteur, en pointillés.
+    const ref = pos.axes.map((p, i) => pt(i, Math.max(p.reference, 4)));
+    draw([245, 243, 238]);
+    doc.setLineWidth(0.35);
+    doc.setLineDashPattern([1.2, 1], 0);
+    for (let i = 0; i < ref.length; i++) {
+      const a = ref[i];
+      const b = ref[(i + 1) % ref.length];
+      doc.line(a[0], a[1], b[0], b[1]);
+    }
+    doc.setLineDashPattern([], 0);
+    font("normal", 6.5);
+    color([200, 198, 192]);
+    doc.text(t("- - -  repère du secteur"), cx, cy + R + 18, { align: "center" });
+  }
   font("bold", 7.5);
   result.axes.forEach((a, i) => {
     const p = pt(i, 128);
@@ -139,12 +170,19 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
     doc.text(t(a.name), M, y);
     font("normal", 9);
     color(MUTED);
-    doc.text(t(`${Math.round(a.score)}/100 - ${a.levelName} - poids ${Math.round(a.weight * 100)} %`), W - M, y, { align: "right" });
+    const axisPos = pos?.axes.find((p) => p.key === a.axis);
+    const refText = axisPos ? ` - repère secteur ${Math.round(axisPos.reference)}` : "";
+    doc.text(t(`${Math.round(a.score)}/100 - ${a.levelName} - poids ${Math.round(a.weight * 100)} %${refText}`), W - M, y, { align: "right" });
     y += 4;
     fill(IVORY);
     doc.roundedRect(M, y, W - 2 * M, 2.6, 1.3, 1.3, "F");
     fill(GOLD);
     doc.roundedRect(M, y, Math.max(2.6, ((W - 2 * M) * a.score) / 100), 2.6, 1.3, 1.3, "F");
+    if (axisPos) {
+      const rx = M + ((W - 2 * M) * Math.min(Math.max(axisPos.reference, 0), 100)) / 100;
+      fill(INK);
+      doc.rect(rx - 0.3, y - 0.9, 0.6, 4.4, "F");
+    }
     y += 6.5;
     // Critères sur deux colonnes, pour que les 5 axes tiennent sur la page.
     font("normal", 8.5);
@@ -249,7 +287,12 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
       `Score d'un critère = (niveau - 1) / 4 x 100 ; score d'un axe = moyenne de ses critères ; ` +
       `score global = moyenne pondérée selon le secteur (${sector.label} : ` +
       AXES.map((a) => `${a.short} ${Math.round(sector.weights[a.id] * 100)} %`).join(", ") +
-      `). Auto-évaluation déclarative : elle donne une orientation, pas un audit.`,
+      `). ` +
+      (pos
+        ? `Repère du secteur = estimation Blackwire, combinée aux réponses réelles du secteur à mesure qu'elles s'accumulent ` +
+          `(moyenne pondérée : l'estimation compte comme ${BENCHMARK_PRIOR_WEIGHT} répondants). `
+        : "") +
+      `Auto-évaluation déclarative : elle donne une orientation, pas un audit.`,
   );
   const mLines = doc.splitTextToSize(method, W - 2 * M);
   doc.text(mLines, M, y);
