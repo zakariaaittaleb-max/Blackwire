@@ -147,7 +147,6 @@ export async function GET() {
 export async function POST(request: Request) {
   const body = await readAdminJson(request);
   if (!body) return json({ error: "Requête refusée." }, 403);
-  if (!body) return json({ error: "Requête invalide." }, 400);
   const columns = Array.isArray(body.columns) ? body.columns.filter((x): x is string => typeof x === "string").slice(0, 200) : null;
   const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === "string").slice(0, 20000) : null;
   return respond(columns, ids);
