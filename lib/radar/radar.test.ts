@@ -7,8 +7,6 @@ import assert from "node:assert/strict";
 import { AXES, OFFERS, QUESTIONS, REFERENCES, SECTORS, type Level } from "./framework.ts";
 import { computeRadar, levelToScore, missingAnswers, scoreToLevel, type Answers } from "./scoring.ts";
 import { parseSubmission } from "./validation.ts";
-import { computePositioning, parseSectorStats, priorGlobal, positioningSentence, verdictOf } from "./benchmark.ts";
-import { BENCHMARK_MIN_PERCENTILE, BENCHMARK_PRIOR_WEIGHT } from "./framework.ts";
 
 const all = (level: Level): Answers => Object.fromEntries(QUESTIONS.map((q) => [q.id, level]));
 
@@ -128,62 +126,4 @@ test("la validation serveur rejette les valeurs hors échelle et les champs inva
     assert.equal(good.value.lead.email, "amina@exemple.ma");
     assert.equal(good.value.lead.phone, "+212612345678");
   }
-});
-
-test("chaque secteur a un repère d'expert sur chaque axe, entre 0 et 100", () => {
-  for (const s of SECTORS) {
-    for (const a of AXES) {
-      const v = s.reference[a.id];
-      assert.ok(Number.isFinite(v) && v >= 0 && v <= 100, `${s.id}.${a.id} : ${v}`);
-    }
-  }
-});
-
-test("positionnement sans données : le repère est l'estimation d'expert", () => {
-  const r = computeRadar(all(3), "sante"); // 50 partout
-  for (const stats of [null, { n: 0, mean: null, below: null }, { n: 3, mean: null, below: null }]) {
-    const p = computePositioning(r, stats);
-    assert.equal(p.basis, "estimation");
-    assert.equal(p.dataShare, 0);
-    assert.equal(p.global.reference, priorGlobal("sante"));
-    const ia = p.axes.find((x) => x.key === "ia")!;
-    assert.equal(ia.reference, SECTORS.find((s) => s.id === "sante")!.reference.ia);
-    assert.equal(ia.verdict, "au-dessus");
-    assert.equal(p.global.percentile, null);
-  }
-});
-
-test("positionnement avec données : moyenne pondérée entre estimation et mesure, rang seulement au-delà du seuil", () => {
-  const r = computeRadar(all(3), "industrie");
-  const K = BENCHMARK_PRIOR_WEIGHT;
-  const prior = priorGlobal("industrie");
-  const mean = { global: 70, digitalisation: 70, infrastructure: 70, data: 70, ia: 70, competences: 70 };
-  const below = { global: 30, digitalisation: 30, infrastructure: 30, data: 30, ia: 30, competences: 30 };
-
-  const few = computePositioning(r, { n: 10, mean, below });
-  assert.equal(few.basis, "mixte");
-  assert.equal(few.global.reference, Math.round(((K * prior + 10 * 70) / (K + 10)) * 10) / 10);
-  assert.equal(few.global.percentile, null, "pas de rang sous le seuil");
-
-  const many = computePositioning(r, { n: BENCHMARK_MIN_PERCENTILE * 10, mean, below });
-  assert.ok(Math.abs(many.global.reference - 70) < Math.abs(few.global.reference - 70), "plus de données → plus proche de la mesure");
-  assert.equal(many.global.percentile, 30);
-  assert.equal(many.global.verdict, "en dessous");
-  assert.match(positioningSentence(many), /mieux que 30 %/);
-});
-
-test("verdict : tolérance de 5 points autour du repère", () => {
-  assert.equal(verdictOf(5), "dans la moyenne");
-  assert.equal(verdictOf(-5), "dans la moyenne");
-  assert.equal(verdictOf(5.1), "au-dessus");
-  assert.equal(verdictOf(-5.1), "en dessous");
-});
-
-test("lecture des statistiques Supabase : forme attendue ou null", () => {
-  assert.equal(parseSectorStats(null), null);
-  assert.equal(parseSectorStats({ n: "x" }), null);
-  assert.deepEqual(parseSectorStats({ n: 2, mean: null, below: null }), { n: 2, mean: null, below: null });
-  const s = parseSectorStats({ n: 6, mean: { global: 35, ia: 17.5, inconnu: 3 }, below: { global: 50 } })!;
-  assert.deepEqual(s.mean, { global: 35, ia: 17.5 });
-  assert.deepEqual(s.below, { global: 50 });
 });

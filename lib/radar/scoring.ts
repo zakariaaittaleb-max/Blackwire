@@ -21,7 +21,6 @@ import {
   type OfferId,
   type Question,
 } from "./framework.ts";
-import type { Positioning } from "./benchmark.ts";
 
 export type Answers = Record<string, Level>;
 
@@ -64,8 +63,6 @@ export interface RadarResult {
   roadmap: RoadmapItem[];
   /** Offres classées par pertinence (axes les plus faibles en premier). */
   offers: { offer: OfferId; relevance: number }[];
-  /** Positionnement face au secteur, ajouté par le serveur (absent de l'aperçu côté navigateur). */
-  positioning?: Positioning;
 }
 
 export function levelToScore(level: Level): number {

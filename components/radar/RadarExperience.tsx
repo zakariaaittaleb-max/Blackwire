@@ -17,7 +17,6 @@ import {
   type Level,
   type OfferId,
 } from "@/lib/radar/framework";
-import { basisNote, positioningSentence, type PositionItem, type Verdict } from "@/lib/radar/benchmark";
 import { computeRadar, getSector, missingAnswers, type Answers, type RadarResult } from "@/lib/radar/scoring";
 import { validateLead, type FieldErrors, type Lead, type RdvMode } from "@/lib/radar/validation";
 import { company, whatsappUrl } from "@/config/company";
@@ -721,47 +720,12 @@ const LEVEL_MESSAGE: Record<Level, string> = {
   5: "Le digital est un avantage compétitif. L'enjeu est de garder l'avance et d'innover.",
 };
 
-const VERDICT_STYLE: Record<Verdict, { label: string; light: { bg: string; fg: string }; dark: { bg: string; fg: string } }> = {
-  "au-dessus": { label: "Au-dessus du secteur", light: { bg: "#ECFDF3", fg: "#067647" }, dark: { bg: "rgba(18,183,106,0.16)", fg: "#6CE9A6" } },
-  "dans la moyenne": { label: "Dans la moyenne", light: { bg: "#F2F4F7", fg: "#344054" }, dark: { bg: "rgba(255,255,255,0.1)", fg: "#E4E7EC" } },
-  "en dessous": { label: "En dessous du secteur", light: { bg: "#FEF6E0", fg: "#8A6D00" }, dark: { bg: "rgba(239,191,4,0.16)", fg: "#EFBF04" } },
-};
-
-function VerdictBadge({ verdict, dark = false }: { verdict: Verdict; dark?: boolean }) {
-  const v = VERDICT_STYLE[verdict];
-  const c = dark ? v.dark : v.light;
-  return (
-    <span className="shrink-0 text-[11px] font-semibold rounded-full px-2.5 py-1" style={{ background: c.bg, color: c.fg }}>
-      {v.label}
-    </span>
-  );
-}
-
-/** Repère du secteur sur un axe : valeur, écart et verdict (le trait noir sur la barre marque le repère). */
-function AxisPosition({ item }: { item: PositionItem }) {
-  const gap = Math.round(item.gap);
-  return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px]" style={{ color: C.muted }}>
-      <span>
-        Repère du secteur : <strong style={{ color: C.ink }}>{Math.round(item.reference)}/100</strong>
-        {" · "}
-        <span className="tabular-nums" style={{ color: gap > 0 ? "#067647" : gap < 0 ? C.goldDeep : C.muted }}>
-          {gap > 0 ? `+${gap}` : gap} pts
-        </span>
-        {item.percentile !== null && <> · mieux que {item.percentile}&nbsp;%</>}
-      </span>
-      <VerdictBadge verdict={item.verdict} />
-    </div>
-  );
-}
-
 function Results({ result, name, phone, onRestart }: { result: RadarResult; name: string; phone: string; onRestart: () => void }) {
   const score = useCountUp(result.globalScore);
   const sector = getSector(result.sectorId);
   const [pdfState, setPdfState] = useState<"idle" | "busy" | "error">("idle");
   const topOffer = result.offers[0].offer;
   const firstName = name.split(" ")[0];
-  const positioning = result.positioning;
 
   const downloadPdf = async () => {
     setPdfState("busy");
@@ -781,26 +745,7 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
         <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(55% 60% at 30% 45%, rgba(239,191,4,0.09), transparent 70%)" }} />
         <div className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-10 pb-16 sm:pt-14 sm:pb-20 grid lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-14 items-center">
           <div className="max-w-[500px] w-full mx-auto order-2 lg:order-1">
-            <RadarChart
-              data={result.axes.map((a) => ({ label: AXES.find((x) => x.id === a.axis)!.short, score: a.score }))}
-              reference={positioning?.axes.map((p) => p.reference)}
-              tone="dark"
-              title="Votre radar de maturité digitale"
-            />
-            {positioning && (
-              <div className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[12px]" style={{ color: "rgba(245,243,238,0.7)" }}>
-                <span className="flex items-center gap-2">
-                  <span className="w-5 h-2.5 rounded-sm" style={{ background: "rgba(239,191,4,0.3)", border: `1.5px solid ${C.gold}` }} />
-                  Votre entreprise
-                </span>
-                <span className="flex items-center gap-2">
-                  <svg width="22" height="6" aria-hidden>
-                    <line x1="0" y1="3" x2="22" y2="3" stroke="#F5F3EE" strokeOpacity="0.7" strokeWidth="1.6" strokeDasharray="5 4" />
-                  </svg>
-                  Repère {positioning.sectorLabel.toLowerCase()}
-                </span>
-              </div>
-            )}
+            <RadarChart data={result.axes.map((a) => ({ label: AXES.find((x) => x.id === a.axis)!.short, score: a.score }))} tone="dark" title="Votre radar de maturité digitale" />
           </div>
           <div className="order-1 lg:order-2">
             <p className="text-[13px] uppercase tracking-[0.16em] font-semibold" style={{ color: C.gold }}>
@@ -831,22 +776,6 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
             <p className="mt-6 text-[16px] leading-relaxed max-w-lg" style={{ color: "rgba(245,243,238,0.75)" }}>
               {LEVEL_MESSAGE[result.globalLevel]}
             </p>
-            {positioning && (
-              <div className="mt-6 rounded-xl p-4 max-w-lg" style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)" }}>
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-[12px] uppercase tracking-[0.14em] font-semibold" style={{ color: "rgba(245,243,238,0.6)" }}>
-                    Face à votre secteur
-                  </p>
-                  <VerdictBadge verdict={positioning.global.verdict} dark />
-                </div>
-                <p className="mt-2 text-[15px] leading-relaxed" style={{ color: "#F5F3EE" }}>
-                  {positioningSentence(positioning)}
-                </p>
-                <p className="mt-2 text-[12px] leading-relaxed" style={{ color: "rgba(245,243,238,0.55)" }}>
-                  {basisNote(positioning)}
-                </p>
-              </div>
-            )}
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <PrimaryButton onClick={downloadPdf} disabled={pdfState === "busy"}>
                 {pdfState === "busy" ? "Préparation du PDF…" : "Télécharger le rapport PDF"}
@@ -899,20 +828,9 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
                     </p>
                   </div>
                 </div>
-                <div className="relative mt-4">
-                  <div className="h-2 rounded-full overflow-hidden" style={{ background: C.ivory }}>
-                    <motion.div className="h-full rounded-full" style={{ background: C.gold }} initial={{ width: 0 }} animate={{ width: `${Math.max(a.score, 2)}%` }} transition={{ duration: 0.9, ease, delay: 0.4 + i * 0.06 }} />
-                  </div>
-                  {positioning && (
-                    <span
-                      className="absolute -top-1 w-0.5 h-4 rounded-full"
-                      style={{ left: `calc(${Math.min(Math.max(positioning.axes[i].reference, 0), 100)}% - 1px)`, background: C.ink }}
-                      title={`Repère du secteur : ${Math.round(positioning.axes[i].reference)}/100`}
-                      aria-hidden
-                    />
-                  )}
+                <div className="mt-4 h-2 rounded-full overflow-hidden" style={{ background: C.ivory }}>
+                  <motion.div className="h-full rounded-full" style={{ background: C.gold }} initial={{ width: 0 }} animate={{ width: `${Math.max(a.score, 2)}%` }} transition={{ duration: 0.9, ease, delay: 0.4 + i * 0.06 }} />
                 </div>
-                {positioning && <AxisPosition item={positioning.axes[i]} />}
                 <ul className="mt-5 space-y-2.5">
                   {a.criteria.map((c) => {
                     const tag = c.questionId === a.weakest.questionId && a.weakest.level < a.strongest.level ? "À renforcer" : c.questionId === a.strongest.questionId && a.weakest.level < a.strongest.level ? "Point fort" : null;

@@ -21,16 +21,9 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_P_7no3R1V7BmqgBPZYbRag_EpUTwAHy
 
 const NOT_RECEIVED: LeadOutcome = { stored: false, delivered: false, crm: false, received: false };
 
-/** Adresse et clé publique Supabase, surchargeables par l'environnement. */
-export function supabaseConfig() {
-  return {
-    url: (process.env.SUPABASE_URL || SUPABASE_URL).replace(/\/+$/, ""),
-    key: process.env.SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY,
-  };
-}
-
 export async function processLead(payload: LeadPayload): Promise<LeadOutcome> {
-  const { url, key } = supabaseConfig();
+  const url = (process.env.SUPABASE_URL || SUPABASE_URL).replace(/\/+$/, "");
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY;
   try {
     const res = await fetch(`${url}/functions/v1/blackwire-lead`, {
       method: "POST",

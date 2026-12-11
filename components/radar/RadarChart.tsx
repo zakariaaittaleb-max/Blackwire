@@ -19,9 +19,6 @@ interface Props {
   animate?: boolean;
   className?: string;
   title?: string;
-  /** Repère sectoriel (sur 100), dans le même ordre que data : tracé en pointillés. */
-  reference?: number[];
-  referenceLabel?: string;
 }
 
 const RINGS = [20, 40, 60, 80, 100];
@@ -39,8 +36,6 @@ export default function RadarChart({
   animate = true,
   className,
   title = "Radar de maturité digitale",
-  reference,
-  referenceLabel = "Repère du secteur",
 }: Props) {
   const reduce = useReducedMotion();
   const pad = 86;
@@ -76,19 +71,6 @@ export default function RadarChart({
           const [x, y] = point(i, 100);
           return <line key={`a${i}`} x1={c} y1={c} x2={x} y2={y} stroke={grid} strokeWidth={1} />;
         })}
-
-        {/* Repère du secteur */}
-        {reference && reference.length === n && (
-          <polygon
-            points={reference.map((v, i) => point(i, Math.max(v, 4)).join(",")).join(" ")}
-            fill="none"
-            stroke={ink}
-            strokeOpacity={0.7}
-            strokeWidth={1.6}
-            strokeDasharray="5 4"
-            strokeLinejoin="round"
-          />
-        )}
 
         {/* Zone mesurée */}
         <motion.g
@@ -149,15 +131,10 @@ export default function RadarChart({
       <table className="sr-only">
         <caption>{title}</caption>
         <tbody>
-          {data.map((d, i) => (
+          {data.map((d) => (
             <tr key={d.label}>
               <th scope="row">{d.label}</th>
               <td>{Math.round(d.score)} sur 100</td>
-              {reference && reference.length === n && (
-                <td>
-                  {referenceLabel} : {Math.round(reference[i])} sur 100
-                </td>
-              )}
             </tr>
           ))}
         </tbody>
