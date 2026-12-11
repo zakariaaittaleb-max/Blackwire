@@ -4,7 +4,8 @@ import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import RadarChart from "./RadarChart";
+import RadarChart, { OVERLAY_DASH, overlayColor, type RadarOverlay } from "./RadarChart";
+import { ZONES, formatBenchmark, resolveBenchmark, type BenchmarkScope, type BenchmarkZone, type ResolvedBenchmark } from "@/lib/radar/benchmarks";
 import {
   AXES,
   COMPANY_SIZES,
@@ -18,8 +19,11 @@ import {
   type OfferId,
 } from "@/lib/radar/framework";
 import { computeRadar, getSector, missingAnswers, type Answers, type RadarResult } from "@/lib/radar/scoring";
-import { validateLead, type FieldErrors, type Lead, type RdvMode } from "@/lib/radar/validation";
+import { NOTES_MAX, SECTOR_OTHER_MAX, parseSectorOther, validateLead, type FieldErrors, type Lead, type RdvMode } from "@/lib/radar/validation";
+import { DEFAULT_SCOPE, DEPARTEMENT_NAME_MAX, adaptPrompt, adaptText, parseScope, scopeLabel, type Scope, type ScopeType } from "@/lib/radar/scope";
+import { COUNTRIES, DEFAULT_COUNTRY_ISO, composePhone, countryByIso } from "@/lib/radar/phone";
 import { company, whatsappUrl } from "@/config/company";
+import { track } from "@/lib/analytics";
 
 /* ───────────────────────── État & persistance ───────────────────────── */
 
@@ -28,7 +32,10 @@ type Step = "intro" | "profile" | "questions" | "gate" | "results";
 interface State {
   step: Step;
   sectorId: string;
+  /** Précision du secteur « Autre ». */
+  sectorOther: string;
   sizeId: string;
+  scope: Scope;
   answers: Answers;
   qIndex: number;
   result: RadarResult | null;
@@ -37,7 +44,7 @@ interface State {
 }
 
 const STORAGE_KEY = "bw-radar-v1";
-const INITIAL: State = { step: "intro", sectorId: "", sizeId: "", answers: {}, qIndex: 0, result: null, leadName: "", leadPhone: "" };
+const INITIAL: State = { step: "intro", sectorId: "", sectorOther: "", sizeId: "", scope: DEFAULT_SCOPE, answers: {}, qIndex: 0, result: null, leadName: "", leadPhone: "" };
 
 const C = {
   ivory: "#F7F5F0",
@@ -90,6 +97,11 @@ export default function RadarExperience() {
     go({ ...INITIAL, step: "profile" });
   };
 
+  // Entonnoir du Radar dans GA4 : une étape vue = un événement (aucune donnée personnelle).
+  useEffect(() => {
+    track("radar_step", { step: state.step });
+  }, [state.step]);
+
   const dark = state.step === "intro" || state.step === "results";
 
   return (
@@ -97,11 +109,13 @@ export default function RadarExperience() {
       <TopBar step={state.step} dark={dark} answered={Object.keys(state.answers).length} />
       <main className="flex-1 flex flex-col">
         {state.step === "intro" ? (
-          <Intro onStart={() => go({ step: state.sectorId && state.sizeId ? "questions" : "profile" })} resume={Object.keys(state.answers).length > 0} />
+          <Intro onStart={() => go({ step: state.sectorId && state.sizeId && parseScope(state.scope).ok && parseSectorOther(state.sectorId, state.sectorOther ?? "").ok ? "questions" : "profile" })} resume={Object.keys(state.answers).length > 0} />
         ) : state.step === "profile" ? (
           <Profile
             sectorId={state.sectorId}
+            sectorOther={state.sectorOther ?? ""}
             sizeId={state.sizeId}
+            scope={state.scope}
             onChange={(p) => setState((s) => ({ ...s, ...p }))}
             onBack={() => go({ step: "intro" })}
             onNext={() => go({ step: "questions" })}
@@ -110,6 +124,7 @@ export default function RadarExperience() {
           <Questions
             qIndex={state.qIndex}
             answers={state.answers}
+            scope={state.scope}
             onAnswer={(id, level) => {
               setState((s) => {
                 const answers = { ...s.answers, [id]: level };
@@ -129,13 +144,15 @@ export default function RadarExperience() {
         ) : state.step === "gate" ? (
           <Gate
             sectorId={state.sectorId}
+            sectorOther={state.sectorOther ?? ""}
             sizeId={state.sizeId}
+            scope={state.scope}
             answers={state.answers}
             onBack={() => go({ step: "questions", qIndex: QUESTIONS.length - 1 })}
             onDone={(result, lead) => go({ step: "results", result, leadName: lead.name, leadPhone: lead.phone })}
           />
         ) : state.result ? (
-          <Results result={state.result} name={state.leadName} phone={state.leadPhone} onRestart={restart} />
+          <Results result={state.result} scope={state.scope} name={state.leadName} phone={state.leadPhone} onRestart={restart} />
         ) : (
           <Intro onStart={() => go({ step: "profile" })} resume={false} />
         )}
@@ -282,17 +299,27 @@ function Intro({ onStart, resume }: { onStart: () => void; resume: boolean }) {
 
 function Profile({
   sectorId,
+  sectorOther,
   sizeId,
+  scope,
   onChange,
   onBack,
   onNext,
 }: {
   sectorId: string;
+  sectorOther: string;
   sizeId: string;
+  scope: Scope;
   onChange: (p: Partial<State>) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
+  const scopeReady = parseScope(scope).ok;
+  const sectorReady = !!sectorId && parseSectorOther(sectorId, sectorOther).ok;
+  const scopeOptions: [ScopeType, string, string][] = [
+    ["entreprise", "Toute l'entreprise", "Une vue d'ensemble de l'organisation."],
+    ["departement", "Un département", "Un service ou une équipe en particulier."],
+  ];
   return (
     <section className="max-w-3xl w-full mx-auto px-5 sm:px-8 py-10 sm:py-16">
       <p className="text-[13px] font-semibold uppercase tracking-[0.14em]" style={{ color: C.goldDeep }}>
@@ -325,6 +352,23 @@ function Profile({
             );
           })}
         </div>
+        {sectorId === "autre" && (
+          <div className="mt-4">
+            <label htmlFor="sector-other" className="block text-[14px] font-semibold mb-1.5">
+              Précisez votre secteur
+            </label>
+            <input
+              id="sector-other"
+              type="text"
+              maxLength={SECTOR_OTHER_MAX}
+              placeholder="Ex. Énergie, Éducation privée, Pêche"
+              className="w-full rounded-xl px-4 py-3 text-[15px] outline-none focus:ring-2 focus:ring-[#16171A]/80"
+              style={{ background: C.paper, border: `1.5px solid ${C.line}`, color: C.ink }}
+              value={sectorOther}
+              onChange={(e) => onChange({ sectorOther: e.target.value })}
+            />
+          </div>
+        )}
       </fieldset>
 
       <fieldset className="mt-8">
@@ -346,9 +390,51 @@ function Profile({
         </div>
       </fieldset>
 
+      <fieldset className="mt-8">
+        <legend className="text-[15px] font-semibold mb-3">Périmètre du diagnostic</legend>
+        <div className="grid sm:grid-cols-2 gap-3">
+          {scopeOptions.map(([type, label, hint]) => {
+            const active = scope.type === type;
+            return (
+              <label
+                key={type}
+                className="rounded-xl p-4 cursor-pointer transition-all focus-within:ring-2"
+                style={{ background: C.paper, border: `1.5px solid ${active ? C.ink : C.line}`, boxShadow: active ? "0 2px 0 rgba(22,23,26,0.9)" : "none" }}
+              >
+                <input type="radio" name="scope" value={type} checked={active} onChange={() => onChange({ scope: { type, name: type === "entreprise" ? "" : scope.name } })} className="sr-only" />
+                <span className="font-semibold text-[15px]">{label}</span>
+                <span className="block text-[13px] mt-1" style={{ color: C.muted }}>
+                  {hint}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+        {scope.type === "departement" && (
+          <div className="mt-4">
+            <label htmlFor="scope-name" className="block text-[14px] font-semibold mb-1.5">
+              Nom du département
+            </label>
+            <input
+              id="scope-name"
+              type="text"
+              maxLength={DEPARTEMENT_NAME_MAX}
+              placeholder="Ex. Production, Comptabilité, Agence de Rabat"
+              className="w-full rounded-xl px-4 py-3 text-[15px] outline-none focus:ring-2 focus:ring-[#16171A]/80"
+              style={{ background: C.paper, border: `1.5px solid ${C.line}`, color: C.ink }}
+              value={scope.name}
+              onChange={(e) => onChange({ scope: { type: "departement", name: e.target.value } })}
+            />
+            <p className="mt-2 text-[13px]" style={{ color: C.muted }}>
+              Les questions et votre rapport porteront sur ce département.
+            </p>
+          </div>
+        )}
+      </fieldset>
+
       <div className="mt-10 flex items-center justify-between">
         <GhostButton onClick={onBack}>Retour</GhostButton>
-        <PrimaryButton onClick={onNext} disabled={!sectorId || !sizeId}>
+        <PrimaryButton onClick={onNext} disabled={!sectorReady || !sizeId || !scopeReady}>
           Commencer les {QUESTIONS.length} questions
         </PrimaryButton>
       </div>
@@ -361,12 +447,14 @@ function Profile({
 function Questions({
   qIndex,
   answers,
+  scope,
   onAnswer,
   onBack,
   onJump,
 }: {
   qIndex: number;
   answers: Answers;
+  scope: Scope;
   onAnswer: (id: string, level: Level) => void;
   onBack: () => void;
   onJump: (i: number) => void;
@@ -450,12 +538,12 @@ function Questions({
           <p className="text-[13px] font-semibold uppercase tracking-[0.12em]" style={{ color: C.goldDeep }}>
             Axe {axisIndex + 1} · {axis.name}
           </p>
-          <h1 className="mt-3 text-2xl sm:text-[32px] font-bold tracking-[-0.03em] leading-tight text-balance">{q.prompt}</h1>
+          <h1 className="mt-3 text-2xl sm:text-[32px] font-bold tracking-[-0.03em] leading-tight text-balance">{adaptPrompt(q, scope)}</h1>
           <p className="mt-2 text-[14px] tabular-nums" style={{ color: C.muted }}>
             Question {qIndex + 1} sur {QUESTIONS.length} · choisissez la situation la plus proche de la vôtre
           </p>
 
-          <div role="radiogroup" aria-label={q.prompt} className="mt-7 flex flex-col gap-2.5">
+          <div role="radiogroup" aria-label={adaptPrompt(q, scope)} className="mt-7 flex flex-col gap-2.5">
             {q.levels.map((text, i) => {
               const level = (i + 1) as Level;
               const active = shown === level;
@@ -481,7 +569,7 @@ function Questions({
                     {level}
                   </span>
                   <span className="flex-1">
-                    <span className="block text-[15.5px] leading-snug">{text}</span>
+                    <span className="block text-[15.5px] leading-snug">{adaptText(text, scope)}</span>
                     <span className="block text-[12px] mt-1" style={{ color: active ? "rgba(255,255,255,0.6)" : "#8D9098" }}>
                       Niveau {level} · {MATURITY_LEVELS[i].name}
                     </span>
@@ -510,22 +598,27 @@ function Questions({
 
 function Gate({
   sectorId,
+  sectorOther,
   sizeId,
+  scope,
   answers,
   onBack,
   onDone,
 }: {
   sectorId: string;
+  sectorOther: string;
   sizeId: string;
+  scope: Scope;
   answers: Answers;
   onBack: () => void;
   onDone: (result: RadarResult, lead: Lead) => void;
 }) {
   const preview = useMemo(() => computeRadar(answers, sectorId), [answers, sectorId]);
-  const [lead, setLead] = useState<Lead>({ name: "", email: "", phone: "", role: "", rdvMode: "indifferent", consent: false });
+  const [lead, setLead] = useState<Lead>({ name: "", email: "", phone: "", role: "", rdvMode: "indifferent", notes: "", consent: false });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "error">("idle");
   const [website, setWebsite] = useState("");
+  const [countryIso, setCountryIso] = useState(DEFAULT_COUNTRY_ISO);
 
   const set = <K extends keyof Lead>(k: K, v: Lead[K]) => {
     setLead((l) => ({ ...l, [k]: v }));
@@ -534,7 +627,9 @@ function Gate({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const errs = validateLead(lead);
+    // Le numéro part au format international (+indicatif…), indicatif choisi ou saisi.
+    const fullLead: Lead = { ...lead, phone: composePhone(countryByIso(countryIso).dial, lead.phone) };
+    const errs = validateLead(fullLead);
     setErrors(errs);
     if (Object.keys(errs).length) {
       const first = Object.keys(errs)[0];
@@ -546,7 +641,7 @@ function Gate({
       const res = await fetch("/api/radar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sectorId, sizeId, answers, lead, website }),
+        body: JSON.stringify({ sectorId, sectorOther, sizeId, scope, answers, lead: fullLead, website }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 400 && data.fields) {
@@ -555,7 +650,8 @@ function Gate({
         return;
       }
       if (!res.ok || !data.result) throw new Error(data.error || "Erreur serveur");
-      onDone(data.result as RadarResult, lead);
+      track("generate_lead", { form: "radar", sector: sectorId, size: sizeId, rdv_mode: fullLead.rdvMode });
+      onDone(data.result as RadarResult, fullLead);
     } catch {
       setStatus("error");
     }
@@ -595,7 +691,33 @@ function Gate({
             <input id="lead-email" type="email" inputMode="email" autoComplete="email" className={input} style={field("email")} value={lead.email} onChange={(e) => set("email", e.target.value)} />
           </Field>
           <Field id="phone" label="Téléphone / WhatsApp" hint="Pour être rappelé par un consultant" error={errors.phone}>
-            <input id="lead-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="06 12 34 56 78" className={input} style={field("phone")} value={lead.phone} onChange={(e) => set("phone", e.target.value)} />
+            <div className="flex gap-2">
+              <select
+                id="lead-country"
+                aria-label="Indicatif pays"
+                className="shrink-0 rounded-xl px-3 py-3 text-[15px] outline-none transition-shadow focus:ring-2 focus:ring-[#16171A]/80 cursor-pointer appearance-none"
+                style={{ background: C.paper, border: `1.5px solid ${C.line}`, color: C.ink }}
+                value={countryIso}
+                onChange={(e) => setCountryIso(e.target.value)}
+              >
+                {COUNTRIES.map((c) => (
+                  <option key={c.iso} value={c.iso}>
+                    {`${c.flag} ${c.dial ? `+${c.dial}` : "+"} ${c.name}`}
+                  </option>
+                ))}
+              </select>
+              <input
+                id="lead-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel-national"
+                placeholder="6 12 34 56 78"
+                className={`${input} min-w-0 flex-1`}
+                style={field("phone")}
+                value={lead.phone}
+                onChange={(e) => set("phone", e.target.value)}
+              />
+            </div>
           </Field>
           <Field id="role" label="Fonction" error={errors.role}>
             <select id="lead-role" className={`${input} appearance-none cursor-pointer`} style={field("role")} value={lead.role} onChange={(e) => set("role", e.target.value)}>
@@ -636,26 +758,47 @@ function Gate({
             </div>
           </fieldset>
 
+          <Field id="notes" label="Informations particulières" hint="Facultatif" error={errors.notes}>
+            <textarea
+              id="lead-notes"
+              rows={4}
+              maxLength={NOTES_MAX}
+              placeholder="Contexte, contraintes, attentes, équipes ou sites concernés…"
+              className={`${input} resize-y`}
+              style={field("notes")}
+              value={lead.notes}
+              onChange={(e) => set("notes", e.target.value)}
+            />
+          </Field>
+
           {/* Champ piège pour les robots, invisible pour les humains */}
           <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" aria-hidden />
 
-          <label className="flex items-start gap-3 text-[13px] leading-relaxed cursor-pointer" style={{ color: C.muted }}>
-            <input
-              id="lead-consent"
-              type="checkbox"
-              checked={lead.consent}
-              onChange={(e) => set("consent", e.target.checked)}
-              className="mt-1 w-4 h-4 shrink-0 accent-[#16171A] cursor-pointer"
-            />
-            <span>
-              J&apos;accepte que Blackwire utilise ces informations pour m&apos;envoyer mes résultats et me recontacter au sujet de ce diagnostic, conformément à la loi 09-08 relative à la protection des données personnelles. Je peux exercer mes droits d&apos;accès, de rectification et d&apos;opposition à tout moment (voir la{" "}
-              <a href="/politique-confidentialite" target="_blank" className="underline underline-offset-2" style={{ color: C.ink }}>
-                politique de confidentialité
-              </a>
-              ).
-              {errors.consent && <span className="block mt-1 font-medium" style={{ color: "#B42318" }}>{errors.consent}</span>}
-            </span>
-          </label>
+          <div className="text-[13px] leading-relaxed" style={{ color: C.muted }}>
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                id="lead-consent"
+                type="checkbox"
+                checked={lead.consent}
+                onChange={(e) => set("consent", e.target.checked)}
+                className="mt-1 w-4 h-4 shrink-0 accent-[#16171A] cursor-pointer"
+              />
+              <span>J&apos;accepte que Blackwire me recontacte au sujet de ce diagnostic.</span>
+            </label>
+            <details className="ml-7 mt-1">
+              <summary className="cursor-pointer underline underline-offset-2 w-fit" style={{ color: C.ink }}>
+                En savoir plus
+              </summary>
+              <p className="mt-1">
+                Vos informations servent uniquement à vous envoyer vos résultats et à vous recontacter au sujet de ce diagnostic, conformément à la loi 09-08 relative à la protection des données personnelles. Vous pouvez exercer vos droits d&apos;accès, de rectification et d&apos;opposition à tout moment (voir la{" "}
+                <a href="/politique-confidentialite" target="_blank" className="underline underline-offset-2" style={{ color: C.ink }}>
+                  politique de confidentialité
+                </a>
+                ).
+              </p>
+            </details>
+            {errors.consent && <span className="block mt-1 ml-7 font-medium" style={{ color: "#B42318" }}>{errors.consent}</span>}
+          </div>
 
           {status === "error" && (
             <p role="alert" className="rounded-xl px-4 py-3 text-[14px]" style={{ background: "#FEF3F2", color: "#B42318" }}>
@@ -720,10 +863,154 @@ const LEVEL_MESSAGE: Record<Level, string> = {
   5: "Le digital est un avantage compétitif. L'enjeu est de garder l'avance et d'innover.",
 };
 
-function Results({ result, name, phone, onRestart }: { result: RadarResult; name: string; phone: string; onRestart: () => void }) {
+const ZONE_VARIANT: Record<BenchmarkZone, RadarOverlay["variant"]> = { maroc: "primary", ue: "secondary" };
+
+/** Échantillon du trait d'un repère, pour la légende. */
+function DashSwatch({ zone }: { zone: BenchmarkZone }) {
+  const variant = ZONE_VARIANT[zone];
+  return (
+    <svg width="26" height="8" aria-hidden className="shrink-0">
+      <line x1="2" y1="4" x2="24" y2="4" stroke={overlayColor(variant, "dark")} strokeWidth={1.8} strokeDasharray={OVERLAY_DASH[variant]} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/**
+ * Filtres des repères sous le radar, sur deux dimensions croisées :
+ * la zone (Maroc, UE : activables séparément, jamais mélangées) et le périmètre
+ * (global tous secteurs, ou le secteur du répondant). Un repère sectoriel non publié
+ * n'est pas tracé : il est signalé comme tel.
+ */
+function BenchmarkControls({
+  result,
+  sectorLabel,
+  zones,
+  scope,
+  marks,
+  onToggle,
+  onScope,
+}: {
+  result: RadarResult;
+  sectorLabel: string;
+  zones: Record<BenchmarkZone, boolean>;
+  scope: BenchmarkScope;
+  marks: ResolvedBenchmark[];
+  onToggle: (z: BenchmarkZone) => void;
+  onScope: (s: BenchmarkScope) => void;
+}) {
+  const shown = marks.filter((b) => b.set);
+  const missing = marks.filter((b) => !b.set);
+  const chip = (on: boolean) => ({
+    background: on ? "rgba(245,243,238,0.08)" : "transparent",
+    border: `1.5px solid ${on ? "rgba(245,243,238,0.7)" : "rgba(245,243,238,0.18)"}`,
+    color: on ? "#F5F3EE" : "rgba(245,243,238,0.55)",
+    outlineColor: C.gold,
+  });
+  const chipClass = "min-h-[44px] inline-flex items-center gap-2.5 rounded-full px-4 text-[14px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2";
+  const label = "text-[12px] uppercase tracking-[0.14em] font-semibold";
+  const sources = shown.flatMap((b) => b.set!.sources).filter((src, i, all) => all.findIndex((x) => x.url === src.url) === i);
+  return (
+    <div className="mt-6">
+      <div className="grid sm:grid-cols-2 gap-4">
+        <div>
+          <p className={label} style={{ color: "rgba(245,243,238,0.55)" }}>Zone</p>
+          <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="Zone des repères">
+            {ZONES.map((z) => (
+              <button key={z.zone} type="button" aria-pressed={zones[z.zone]} onClick={() => onToggle(z.zone)} className={chipClass} style={chip(zones[z.zone])}>
+                <DashSwatch zone={z.zone} />
+                {z.short}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className={label} style={{ color: "rgba(245,243,238,0.55)" }}>Périmètre</p>
+          <div className="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label="Périmètre des repères">
+            {(["global", "secteur"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={scope === s}
+                onClick={() => onScope(s)}
+                className={chipClass}
+                style={chip(scope === s)}
+                title={s === "global" ? "Tous secteurs confondus" : sectorLabel}
+              >
+                {s === "global" ? "Global" : "Votre secteur"}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {shown.length > 0 && (
+        <table className="mt-5 w-full text-[13px] tabular-nums">
+          <thead>
+            <tr style={{ color: "rgba(245,243,238,0.55)" }}>
+              <th scope="col" className="text-left font-semibold pb-2">Axe</th>
+              <th scope="col" className="text-right font-semibold pb-2" style={{ color: C.gold }}>Vous</th>
+              {shown.map((b) => (
+                <th key={b.zone} scope="col" className="text-right font-semibold pb-2 pl-3">{b.short}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {result.axes.map((a) => (
+              <tr key={a.axis} style={{ borderTop: "1px solid rgba(245,243,238,0.1)" }}>
+                <th scope="row" className="text-left font-normal py-2" style={{ color: "rgba(245,243,238,0.8)" }}>{a.name}</th>
+                <td className="text-right py-2 font-bold" style={{ color: C.gold }}>{Math.round(a.score)}</td>
+                {shown.map((b) => (
+                  <td key={b.zone} className="text-right py-2 pl-3 whitespace-nowrap" style={{ color: "rgba(245,243,238,0.8)" }} title={b.set!.axes[a.axis].note}>
+                    {formatBenchmark(b.set!.axes[a.axis])}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            <tr style={{ borderTop: "1px solid rgba(245,243,238,0.25)" }}>
+              <th scope="row" className="text-left font-semibold py-2">Score global</th>
+              <td className="text-right py-2 font-bold" style={{ color: C.gold }}>{Math.round(result.globalScore)}</td>
+              {shown.map((b) => (
+                <td key={b.zone} className="text-right py-2 pl-3 whitespace-nowrap font-semibold" title={b.set!.global.note}>{formatBenchmark(b.set!.global)}</td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      )}
+
+      {missing.map((b) => (
+        <p key={b.zone} className="mt-4 rounded-xl px-4 py-3 text-[13px] leading-relaxed" style={{ border: "1.5px dashed rgba(245,243,238,0.25)", color: "rgba(245,243,238,0.75)" }}>
+          <strong className="text-white">Repère {b.label} : non publié.</strong> {b.pending}
+        </p>
+      ))}
+
+      {shown.length > 0 && (
+        <p className="mt-3 text-[12px] leading-relaxed" style={{ color: "rgba(245,243,238,0.5)" }}>
+          Repères {shown.map((b) => b.label).join(" et ")}. Chaque axe est noté sur 100. « ≈ » signale une estimation avec sa fourchette, en attendant une donnée publiée. Sources :{" "}
+          {sources.map((src, i) => (
+            <span key={src.url}>
+              {i > 0 && " · "}
+              <a href={src.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{src.name}</a>
+            </span>
+          ))}
+          .
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Results({ result, scope, name, phone, onRestart }: { result: RadarResult; scope: Scope; name: string; phone: string; onRestart: () => void }) {
   const score = useCountUp(result.globalScore);
   const sector = getSector(result.sectorId);
   const [pdfState, setPdfState] = useState<"idle" | "busy" | "error">("idle");
+  const [zones, setZones] = useState<Record<BenchmarkZone, boolean>>({ maroc: true, ue: false });
+  const [benchScope, setBenchScope] = useState<BenchmarkScope>("global");
+  const activeZones = ZONES.map((z) => z.zone).filter((z) => zones[z]);
+  const marks = activeZones.map((z) => resolveBenchmark(z, benchScope, sector.id, sector.label));
+  const overlays: RadarOverlay[] = marks.flatMap((b) =>
+    b.set ? [{ id: b.zone, label: b.label, scores: result.axes.map((a) => b.set!.axes[a.axis].value), variant: ZONE_VARIANT[b.zone] }] : [],
+  );
   const topOffer = result.offers[0].offer;
   const firstName = name.split(" ")[0];
 
@@ -731,7 +1018,7 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
     setPdfState("busy");
     try {
       const { downloadRadarPdf } = await import("@/lib/radar/pdf");
-      await downloadRadarPdf(result, name);
+      await downloadRadarPdf(result, name, activeZones, benchScope, scope);
       setPdfState("idle");
     } catch {
       setPdfState("error");
@@ -745,7 +1032,21 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
         <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(55% 60% at 30% 45%, rgba(239,191,4,0.09), transparent 70%)" }} />
         <div className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-10 pb-16 sm:pt-14 sm:pb-20 grid lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-14 items-center">
           <div className="max-w-[500px] w-full mx-auto order-2 lg:order-1">
-            <RadarChart data={result.axes.map((a) => ({ label: AXES.find((x) => x.id === a.axis)!.short, score: a.score }))} tone="dark" title="Votre radar de maturité digitale" />
+            <RadarChart
+              data={result.axes.map((a) => ({ label: AXES.find((x) => x.id === a.axis)!.short, score: a.score }))}
+              overlays={overlays}
+              tone="dark"
+              title="Votre radar de maturité digitale"
+            />
+            <BenchmarkControls
+              result={result}
+              sectorLabel={sector.label}
+              zones={zones}
+              scope={benchScope}
+              marks={marks}
+              onToggle={(z) => setZones((prev) => ({ ...prev, [z]: !prev[z] }))}
+              onScope={setBenchScope}
+            />
           </div>
           <div className="order-1 lg:order-2">
             <p className="text-[13px] uppercase tracking-[0.16em] font-semibold" style={{ color: C.gold }}>
@@ -762,6 +1063,9 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
             <p className="mt-3 text-xl font-semibold tracking-[-0.02em]">
               Niveau {result.globalLevel} · {result.globalLevelName}
             </p>
+            <p className="mt-1 text-[14px]" style={{ color: "rgba(245,243,238,0.6)" }}>
+              Périmètre : {scopeLabel(scope)}
+            </p>
             {/* Échelle de maturité */}
             <div className="mt-5 grid grid-cols-5 gap-1.5 max-w-md" aria-hidden>
               {MATURITY_LEVELS.map((l) => (
@@ -774,7 +1078,7 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
               ))}
             </div>
             <p className="mt-6 text-[16px] leading-relaxed max-w-lg" style={{ color: "rgba(245,243,238,0.75)" }}>
-              {LEVEL_MESSAGE[result.globalLevel]}
+              {adaptText(LEVEL_MESSAGE[result.globalLevel], scope)}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <PrimaryButton onClick={downloadPdf} disabled={pdfState === "busy"}>
@@ -880,9 +1184,9 @@ function Results({ result, name, phone, onRestart }: { result: RadarResult; name
                       {i + 1}
                     </span>
                     <div className="min-w-0">
-                      <h3 className="font-semibold text-[16px] tracking-[-0.01em]">{item.title}</h3>
+                      <h3 className="font-semibold text-[16px] tracking-[-0.01em]">{adaptText(item.title, scope)}</h3>
                       <p className="mt-1 text-[14px] leading-relaxed" style={{ color: C.muted }}>
-                        {item.detail}
+                        {adaptText(item.detail, scope)}
                       </p>
                       <p className="mt-2.5 flex flex-wrap gap-2 text-[12px]">
                         <span className="rounded-full px-2.5 py-1" style={{ background: C.ivory }}>

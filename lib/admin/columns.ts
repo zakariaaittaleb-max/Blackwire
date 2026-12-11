@@ -89,6 +89,16 @@ export const COLUMNS: Column[] = [
     text: (l) => sectorLabel(l.sector_id),
     options: SECTORS.map((s) => ({ value: s.id, label: s.label })),
   },
+  { id: "sector_other", label: "Secteur (précision)", group: "Lead", type: "text", width: 170, value: (l) => l.sector_other ?? null },
+  {
+    id: "scope",
+    label: "Périmètre",
+    group: "Diagnostic",
+    type: "text",
+    width: 180,
+    hidden: true,
+    value: (l) => (l.scope_type === "departement" ? `Département ${l.scope_name ?? ""}`.trim() : l.scope_type === "entreprise" ? "Toute l'entreprise" : null),
+  },
   {
     id: "size",
     label: "Taille",

@@ -40,8 +40,8 @@ export default function ReferencesView({
           Repères « recherche » par secteur
         </h2>
         <p className="mt-2 text-[14px] text-[#5B5E66] max-w-3xl">
-          Ce sont les scores attendus (sur 100) pour une entreprise type de chaque secteur. Les valeurs de départ sont des hypothèses Blackwire, à
-          remplacer par les chiffres d&apos;une étude dès que vous en avez une : indiquez-la dans « Source ». Le score global est pondéré comme dans le
+          Ce sont les scores attendus (sur 100) pour une entreprise type de chaque secteur. Les valeurs de départ reprennent les repères Maroc du
+          Radar (sourcés, le plus souvent estimés à partir de moyennes nationales) ; vous pouvez les ajuster et citer votre source. Le score global est pondéré comme dans le
           Radar. Ces repères servent uniquement aux comparaisons de cet espace : le Radar des visiteurs n&apos;est pas modifié.
         </p>
         <div className="mt-3">

@@ -42,6 +42,11 @@ export interface Question {
   criterion: string;
   /** Question posée au répondant. */
   prompt: string;
+  /**
+   * Variante quand le périmètre est un département (`{departement}` est remplacé par son nom),
+   * pour les cas où la grammaire ne suffit pas (accord du verbe). Sinon, `prompt` est adapté.
+   */
+  promptDepartement?: string;
   /** Les 5 niveaux, du niveau 1 (index 0) au niveau 5 (index 4). */
   levels: [string, string, string, string, string];
   /** Domaine précis du référentiel auquel le critère se rattache. */
@@ -113,15 +118,15 @@ export const REFERENCES: Reference[] = [
 export const AXES: Axis[] = [
   {
     id: "digitalisation",
-    name: "Digitalisation",
-    short: "Digital",
+    name: "Stratégie & processus digitaux",
+    short: "Stratégie",
     description: "Stratégie, échanges électroniques, dématérialisation des processus et relation client en ligne.",
     references: ["eu-dma"],
     offer: "audit",
   },
   {
     id: "infrastructure",
-    name: "Infrastructure & systèmes",
+    name: "Infrastructure digitale",
     short: "Infra",
     description: "ERP et socle applicatif, réseau et câblage structuré, hébergement et sauvegardes, sécurité technique.",
     references: ["eu-dma", "eurostat-dii", "iso-11801", "iso-27001"],
@@ -162,12 +167,13 @@ export const MATURITY_LEVELS: { level: Level; name: string; summary: string }[] 
 ];
 
 export const QUESTIONS: Question[] = [
-  // ───────────── Axe 1 — Digitalisation (EU DMA, dim. 1 & 2) ─────────────
+  // ───────────── Axe 1 — Stratégie & processus digitaux (EU DMA, dim. 1 & 2) ─────────────
   {
     id: "D1",
     axis: "digitalisation",
     criterion: "Stratégie digitale",
     prompt: "Votre organisation a-t-elle une stratégie digitale ?",
+    promptDepartement: "Le département {departement} a-t-il une stratégie digitale ?",
     levels: [
       "Aucune réflexion formalisée sur le digital.",
       "Quelques initiatives ponctuelles, portées par des individus.",
@@ -244,7 +250,7 @@ export const QUESTIONS: Question[] = [
     },
   },
 
-  // ───────────── Axe 2 — Infrastructure & systèmes (EU DMA dim. 2, Eurostat DII, ISO/IEC 11801, ISO/IEC 27001) ─────────────
+  // ───────────── Axe 2 — Infrastructure digitale (EU DMA dim. 2, Eurostat DII, ISO/IEC 11801, ISO/IEC 27001) ─────────────
   {
     id: "INF1",
     axis: "infrastructure",
@@ -332,6 +338,7 @@ export const QUESTIONS: Question[] = [
     axis: "data",
     criterion: "Gouvernance des données",
     prompt: "Qui est responsable des données de l'organisation (clients, produits, patients, finances) ?",
+    promptDepartement: "Qui est responsable des données du département {departement} (clients, produits, patients, finances) ?",
     levels: [
       "Personne : chacun gère ses propres fichiers.",
       "Des responsabilités informelles, selon les personnes.",
@@ -604,10 +611,17 @@ export const SECTORS: Sector[] = [
   },
   {
     id: "industrie",
-    label: "Industrie & logistique",
-    examples: "Production, supply chain, transport, distribution",
+    label: "Industrie & production",
+    examples: "PME manufacturières, sous-traitance automobile et aéronautique",
     weights: { digitalisation: 0.15, infrastructure: 0.3, data: 0.25, ia: 0.15, competences: 0.15 },
-    rationale: "Flux physiques à synchroniser : l'ERP, le réseau des sites et l'intégration des données sont déterminants.",
+    rationale: "Flux de production à synchroniser : l'ERP, le réseau des sites et l'intégration des données sont déterminants.",
+  },
+  {
+    id: "logistique",
+    label: "Logistique & transport",
+    examples: "Transitaires, transporteurs, entrepôts, flottes",
+    weights: { digitalisation: 0.2, infrastructure: 0.3, data: 0.25, ia: 0.15, competences: 0.1 },
+    rationale: "Suivi des flux, des stocks et des véhicules en temps réel : l'infrastructure et la circulation des données font la performance.",
   },
   {
     id: "retail",
@@ -617,11 +631,32 @@ export const SECTORS: Sector[] = [
     rationale: "La relation client en ligne, la disponibilité des systèmes de vente et la personnalisation par les données font la différence.",
   },
   {
+    id: "agro",
+    label: "Agroalimentaire & agro-industrie",
+    examples: "Transformation, coopératives, exportateurs agricoles",
+    weights: { digitalisation: 0.15, infrastructure: 0.2, data: 0.3, ia: 0.15, competences: 0.2 },
+    rationale: "Traçabilité des lots, contrôle qualité et suivi des stocks : les données et leur fiabilité sont au cœur de la valeur.",
+  },
+  {
+    id: "btp",
+    label: "BTP & immobilier",
+    examples: "Construction, promotion immobilière, gestion de chantiers",
+    weights: { digitalisation: 0.3, infrastructure: 0.2, data: 0.15, ia: 0.1, competences: 0.25 },
+    rationale: "Devis, factures, achats et suivi de chantiers multi-sites : la dématérialisation des documents et la montée en compétences sont prioritaires.",
+  },
+  {
+    id: "hotellerie",
+    label: "Hôtellerie & tourisme",
+    examples: "Hôtels, riads, agences de voyages, restauration",
+    weights: { digitalisation: 0.3, infrastructure: 0.15, data: 0.25, ia: 0.15, competences: 0.15 },
+    rationale: "Parcours de réservation en ligne et connaissance des clients : la relation digitale et l'exploitation des données font la différence.",
+  },
+  {
     id: "services",
-    label: "Services & secteur public",
-    examples: "Services B2B, administrations, associations, éducation",
+    label: "Services B2B",
+    examples: "Agences, sociétés de services, BPO, associations privées",
     weights: { digitalisation: 0.25, infrastructure: 0.15, data: 0.2, ia: 0.15, competences: 0.25 },
-    rationale: "La dématérialisation des démarches et la montée en compétences des équipes sont prioritaires.",
+    rationale: "La dématérialisation des processus et la montée en compétences des équipes sont prioritaires.",
   },
   {
     id: "autre",

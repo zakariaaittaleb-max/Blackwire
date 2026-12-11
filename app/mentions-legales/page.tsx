@@ -3,7 +3,8 @@ import LegalPage from "@/components/LegalPage";
 import { company } from "@/config/company";
 
 export const metadata: Metadata = {
-  title: "Mentions légales",
+  title: "Mentions légales et éditeur du site",
+  description: "Mentions légales de blackwire.ma : éditeur (Blackwire SARL, Casablanca), hébergement, propriété intellectuelle et contact.",
   alternates: { canonical: "/mentions-legales" },
 };
 

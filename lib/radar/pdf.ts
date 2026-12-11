@@ -4,6 +4,8 @@
  */
 import { AXES, MATURITY_LEVELS, OFFERS, REFERENCES, FRAMEWORK_VERSION, QUESTIONS } from "./framework.ts";
 import { getSector, type RadarResult } from "./scoring.ts";
+import { DEFAULT_SCOPE, adaptText, scopeLabel, type Scope } from "./scope.ts";
+import { resolveBenchmark, type BenchmarkScope, type BenchmarkZone } from "./benchmarks.ts";
 import { company } from "../../config/company.ts";
 
 /** Les polices standard du PDF n'acceptent que le jeu Latin-1/WinAnsi : on normalise la typographie. */
@@ -15,6 +17,7 @@ function t(s: string): string {
     .replace(/[–—]/g, "-")
     .replace(/→/g, "->")
     .replace(/œ/g, "oe")
+    .replace(/≈/g, "~")
     .replace(/ | /g, " ");
 }
 
@@ -27,7 +30,14 @@ const LINE: RGB = [228, 224, 214];
 const NIGHT: RGB = [11, 12, 14];
 const IVORY: RGB = [247, 245, 240];
 
-export async function downloadRadarPdf(result: RadarResult, recipientName: string) {
+/** `zones` et `benchScope` : repères activés à l'écran au moment du téléchargement ; `scope` : périmètre évalué (entreprise ou département). */
+export async function downloadRadarPdf(
+  result: RadarResult,
+  recipientName: string,
+  zones: BenchmarkZone[] = [],
+  benchScope: BenchmarkScope = "global",
+  scope: Scope = DEFAULT_SCOPE,
+) {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const W = 210;
@@ -69,7 +79,7 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
   doc.text(t(`Résultats de ${recipientName}`), M, 34);
   font("normal", 9.5);
   color([200, 198, 192]);
-  doc.text(t(`Secteur : ${sector.label}  -  ${date}`), M, 41);
+  doc.text(t(`Secteur : ${sector.label}  -  Périmètre : ${scopeLabel(scope)}  -  ${date}`), M, 41);
 
   // Score global
   font("bold", 44);
@@ -115,6 +125,38 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
   doc.lines(deltas, poly[0][0], poly[0][1], [1, 1], "FD", true);
   fill(GOLD);
   for (const p of poly) doc.circle(p[0], p[1], 0.9, "F");
+
+  // Repères activés : contours en tirets (Maroc) ou pointillés (UE), comme à l'écran
+  const resolved = zones.map((z) => resolveBenchmark(z, benchScope, sector.id, sector.label));
+  const marks = resolved.flatMap((b) => (b.set ? [{ ...b, set: b.set }] : []));
+  const style: Record<BenchmarkZone, { color: RGB; dash: number[] }> = {
+    maroc: { color: [245, 243, 238], dash: [1.6, 1.1] },
+    ue: { color: [160, 158, 152], dash: [0.35, 1] },
+  };
+  doc.setLineWidth(0.35);
+  for (const b of marks) {
+    const pts = result.axes.map((a, i) => pt(i, Math.max(b.set.axes[a.axis].value, 4)));
+    draw(style[b.zone].color);
+    doc.setLineDashPattern(style[b.zone].dash, 0);
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const c = pts[(i + 1) % pts.length];
+      doc.line(a[0], a[1], c[0], c[1]);
+    }
+  }
+  if (marks.length > 0) {
+    let lx = cx - 36;
+    font("normal", 7);
+    for (const b of marks) {
+      draw(style[b.zone].color);
+      doc.setLineDashPattern(style[b.zone].dash, 0);
+      doc.line(lx, 118, lx + 7, 118);
+      color([200, 198, 192]);
+      doc.text(t(`Repère ${b.short} : ${b.set.global.status === "lu" ? "" : "~"}${Math.round(b.set.global.value)}/100`), lx + 9, 119);
+      lx += 40;
+    }
+  }
+  doc.setLineDashPattern([], 0);
   font("bold", 7.5);
   result.axes.forEach((a, i) => {
     const p = pt(i, 128);
@@ -191,7 +233,7 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
     doc.text(String(i + 1), M + 6, y + 7.7, { align: "center" });
     font("bold", 10.5);
     color(INK);
-    doc.text(t(item.title), M + 13, y + 7.5);
+    doc.text(t(adaptText(item.title, scope)), M + 13, y + 7.5);
     font("normal", 8);
     color(GOLD_DEEP);
     doc.text(t(`${item.horizon}  -  ${OFFERS[item.offer].name}`), W - M - 4, y + 7.5, { align: "right" });
@@ -258,6 +300,21 @@ export async function downloadRadarPdf(result: RadarResult, recipientName: strin
   const refs = doc.splitTextToSize(t(`Référentiels : ${REFERENCES.map((r) => `${r.name} (${r.publisher})`).join(" ; ")}.`), W - 2 * M);
   doc.text(refs, M, y);
   y += refs.length * 3.4;
+  if (resolved.length > 0) {
+    const benchSources = marks.flatMap((b) => b.set.sources).filter((src, i, all) => all.findIndex((x) => x.url === src.url) === i);
+    const parts: string[] = [];
+    if (marks.length > 0) {
+      parts.push(
+        `Repères (${marks.map((b) => b.label).join(" ; ")}) : chaque axe est noté sur 100. ` +
+          `Les valeurs précédées de ~ sont des estimations Blackwire, en attendant une donnée publiée. ` +
+          `Sources : ${benchSources.map((src) => src.name).join(" ; ")}.`,
+      );
+    }
+    for (const b of resolved.filter((r) => !r.set)) parts.push(`Repère ${b.label} : non publié. ${b.pending}`);
+    const bench = doc.splitTextToSize(t(parts.join(" ")), W - 2 * M);
+    doc.text(bench, M, y + 1.5);
+    y += bench.length * 3.4 + 1.5;
+  }
   footer(2);
 
   const slug = recipientName.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "resultats";

@@ -26,6 +26,11 @@ export interface Lead {
   role: string | null;
   rdv_mode: "visio" | "presentiel" | "indifferent" | null;
   sector_id: string | null;
+  /** Secteur saisi en clair quand le répondant a choisi « Autre ». */
+  sector_other?: string | null;
+  /** Périmètre évalué : toute l'entreprise ou un département. */
+  scope_type?: "entreprise" | "departement" | null;
+  scope_name?: string | null;
   size_id: string | null;
   subject: string | null;
   message: string | null;

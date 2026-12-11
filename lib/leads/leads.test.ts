@@ -88,6 +88,16 @@ const radarPayload = {
   },
 };
 
+test("les informations particulières arrivent dans l'e-mail, échappées", () => {
+  const p = parsePayload({ ...radarPayload, message: "Deux sites <i>Tanger</i> & Rabat" })!;
+  assert.equal(p.message, "Deux sites <i>Tanger</i> & Rabat");
+  const { html } = renderEmail(p);
+  assert.ok(html.includes("Informations particulières"));
+  assert.ok(html.includes("Deux sites &lt;i&gt;Tanger&lt;/i&gt; &amp; Rabat"));
+  assert.ok(!html.includes("<i>Tanger</i>"));
+  assert.ok(!renderEmail(parsePayload(radarPayload)!).html.includes("Informations particulières"), "sans texte, pas de ligne");
+});
+
 test("la validation nettoie la charge utile et refuse l'inexploitable", () => {
   const p = parsePayload(radarPayload)!;
   assert.equal(p.email, "amina@example.ma");
@@ -163,4 +173,12 @@ test("fonction injoignable : le lead n'est pas reçu, sans planter", async () =>
   } finally {
     delete process.env.SUPABASE_URL;
   }
+});
+
+test("la précision du secteur « Autre » est gardée et enregistrée", () => {
+  const p = parsePayload({ ...radarPayload, radar: { ...radarPayload.radar, sectorId: "autre", sectorLabel: "Autre : Énergie", sectorOther: "Énergie" } })!;
+  assert.equal(p.radar!.sectorOther, "Énergie");
+  assert.equal(toLeadRow(p).sector_other, "Énergie");
+  assert.ok(renderEmail(p).html.includes("Autre : Énergie"));
+  assert.equal(toLeadRow(parsePayload(radarPayload)!).sector_other, null, "vide hors « Autre »");
 });
