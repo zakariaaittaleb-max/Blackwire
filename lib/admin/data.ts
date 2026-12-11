@@ -52,6 +52,22 @@ export function seeOther(path: string): Response {
   return new Response(null, { status: 303, headers: { Location: path, "Cache-Control": "no-store" } });
 }
 
+/**
+ * Lit le corps JSON d'une requête de l'admin. Refuse ce qui ne vient pas d'une page du même site :
+ * un formulaire d'un autre site ne peut pas envoyer de JSON sans autorisation (CORS).
+ */
+export async function readAdminJson(request: Request): Promise<Record<string, unknown> | null> {
+  if (!(request.headers.get("content-type") ?? "").includes("application/json")) return null;
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  if (origin && host && new URL(origin).host !== host) return null;
+  const body = await request.json().catch(() => null);
+  return body && typeof body === "object" ? (body as Record<string, unknown>) : null;
+}
+
+export const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const url = (process.env.SUPABASE_URL || SUPABASE_URL).replace(/\/+$/, "");
   const key = process.env.SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY;
@@ -84,6 +100,58 @@ export async function adminLogout(token: string): Promise<void> {
 export async function adminLeads(token: string | undefined): Promise<{ user: string; leads: Lead[] }> {
   if (!token) throw new Unauthorized();
   return rpc<{ user: string; leads: Lead[] }>("blackwire_admin_leads", { p_token: token });
+}
+
+export interface SectorReference {
+  sector_id: string;
+  digitalisation: number;
+  infrastructure: number;
+  data: number;
+  ia: number;
+  competences: number;
+  source: string;
+  updated_at: string;
+  updated_by: string;
+}
+
+export interface DashboardData {
+  user: string;
+  leads: Lead[];
+  /** Identifiants des leads retirés des statistiques. */
+  excluded: string[];
+  /** Repères « recherche » par secteur. */
+  references: SectorReference[];
+}
+
+export async function adminDashboard(token: string | undefined): Promise<DashboardData> {
+  if (!token) throw new Unauthorized();
+  const d = await rpc<DashboardData>("blackwire_admin_dashboard", { p_token: token });
+  return {
+    user: d.user,
+    leads: d.leads ?? [],
+    excluded: d.excluded ?? [],
+    references: (d.references ?? []).map((r) => ({
+      ...r,
+      digitalisation: Number(r.digitalisation),
+      infrastructure: Number(r.infrastructure),
+      data: Number(r.data),
+      ia: Number(r.ia),
+      competences: Number(r.competences),
+    })),
+  };
+}
+
+export async function adminSetExcluded(token: string, ids: string[], excluded: boolean): Promise<number> {
+  return Number(await rpc<number>("blackwire_admin_set_excluded", { p_token: token, p_ids: ids, p_excluded: excluded }));
+}
+
+export async function adminSetReference(
+  token: string,
+  sectorId: string,
+  values: Record<AxisId, number>,
+  source: string,
+): Promise<boolean> {
+  return (await rpc<boolean>("blackwire_admin_set_reference", { p_token: token, p_sector: sectorId, p_values: values, p_source: source })) === true;
 }
 
 export async function adminChangePassword(token: string, oldPassword: string, newPassword: string): Promise<boolean> {

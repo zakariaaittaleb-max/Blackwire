@@ -1,20 +1,9 @@
 import { cookies } from "next/headers";
 import ExcelJS from "exceljs";
-import { AXES } from "@/lib/radar/framework";
-import {
-  ADMIN_COOKIE,
-  ANSWER_COLUMNS,
-  LEVEL_NAMES,
-  RDV_LABELS,
-  STATUS_LABELS,
-  Unauthorized,
-  adminLeads,
-  levelLabel,
-  roadmapTitles,
-  sectorLabel,
-  sectorSyntheses,
-  sizeLabel,
-} from "@/lib/admin/data";
+import { AXES, SECTORS } from "@/lib/radar/framework";
+import { ADMIN_COOKIE, LEVEL_NAMES, Unauthorized, adminDashboard, json, readAdminJson, type DashboardData } from "@/lib/admin/data";
+import { COLUMNS, COLUMN_BY_ID, cellText, type Column } from "@/lib/admin/columns";
+import { compareSector, includedDiagnostics, syntheses } from "@/lib/admin/stats";
 
 export const dynamic = "force-dynamic";
 
@@ -42,84 +31,64 @@ function styleHeader(sheet: ExcelJS.Worksheet) {
   header.font = { bold: true, color: { argb: "FFFFFFFF" } };
   header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF16171A" } };
   header.alignment = { vertical: "middle", wrapText: true };
-  header.height = 30;
+  header.height = 32;
   sheet.views = [{ state: "frozen", ySplit: 1 }];
   sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: sheet.columnCount } };
 }
 
-export async function GET() {
-  const token = (await cookies()).get(ADMIN_COOKIE)?.value;
-  let data;
-  try {
-    data = await adminLeads(token);
-  } catch (e) {
-    if (e instanceof Unauthorized) return new Response("Accès refusé. Connectez-vous sur /admin/login.", { status: 401 });
-    console.error("[admin] export :", e instanceof Error ? e.message : e);
-    return new Response("Service indisponible, réessayez.", { status: 502 });
-  }
-
+async function buildWorkbook(data: DashboardData, columns: Column[], ids: string[] | null): Promise<ArrayBuffer> {
+  const excluded = new Set(data.excluded);
+  const ctx = { excluded };
   const wb = new ExcelJS.Workbook();
   wb.creator = "Blackwire";
   wb.created = new Date();
 
-  // ── Feuille 1 : tous les leads ──
-  const leads = wb.addWorksheet("Leads");
-  leads.columns = [
-    { header: "Date", key: "date", width: 17, style: { numFmt: "dd/mm/yyyy hh:mm" } },
-    { header: "Source", key: "source", width: 10 },
-    { header: "Nom", key: "name", width: 24 },
-    { header: "E-mail", key: "email", width: 30 },
-    { header: "Téléphone", key: "phone", width: 16 },
-    { header: "Fonction", key: "role", width: 22 },
-    { header: "Secteur", key: "sector", width: 28 },
-    { header: "Taille", key: "size", width: 20 },
-    { header: "Score global", key: "global", width: 11 },
-    { header: "Niveau", key: "level", width: 11 },
-    ...AXES.map((a) => ({ header: a.name, key: `axis_${a.id}`, width: 14 })),
-    { header: "Statut", key: "status", width: 11 },
-    { header: "Rendez-vous", key: "rdv", width: 12 },
-    { header: "Objet", key: "subject", width: 24 },
-    { header: "Message", key: "message", width: 40 },
-    { header: "Feuille de route", key: "roadmap", width: 50 },
-    { header: "Piste Odoo", key: "odoo", width: 10 },
-    { header: "E-mail envoyé", key: "delivered", width: 10 },
-    { header: "Consentement", key: "consent", width: 12 },
-    { header: "Version référentiel", key: "version", width: 10 },
-    ...ANSWER_COLUMNS.map((q) => ({ header: `${q.id} · ${q.criterion} (niveau 1-5)`, key: `q_${q.id}`, width: 14 })),
-  ];
-  for (const l of data.leads) {
-    const row: Record<string, unknown> = {
-      date: casablancaDate(l.created_at),
-      source: l.source === "radar" ? "Radar" : "Contact",
-      name: l.name,
-      email: l.email,
-      phone: l.phone ?? "",
-      role: l.role ?? "",
-      sector: sectorLabel(l.sector_id),
-      size: sizeLabel(l.size_id),
-      global: l.global_score !== null ? Number(l.global_score) : null,
-      level: levelLabel(l.global_level),
-      status: STATUS_LABELS[l.status] ?? l.status,
-      rdv: l.rdv_mode ? RDV_LABELS[l.rdv_mode] : "",
-      subject: l.subject ?? "",
-      message: l.message ?? "",
-      roadmap: roadmapTitles(l.roadmap).join("\n"),
-      odoo: l.odoo_lead_id ?? "",
-      delivered: l.email_delivered === null ? "" : l.email_delivered ? "Oui" : "Non",
-      consent: l.consent ? "Oui" : "Non",
-      version: l.framework_version ?? "",
-    };
-    for (const a of AXES) {
-      const v = l.axis_scores?.[a.id];
-      row[`axis_${a.id}`] = typeof v === "number" ? v : null;
+  // ── Feuille 1 : les leads (vue de la grille, ou tout) ──
+  const order = ids ? new Map(ids.map((id, i) => [id, i])) : null;
+  const rows = order ? data.leads.filter((l) => order.has(l.id)).sort((a, b) => order.get(a.id)! - order.get(b.id)!) : data.leads;
+  const sheet = wb.addWorksheet("Leads");
+  sheet.columns = columns.map((c) => ({
+    header: c.label,
+    key: c.id,
+    width: Math.max(10, Math.round(c.width / 7)),
+    style: c.type === "date" ? { numFmt: "dd/mm/yyyy hh:mm" } : undefined,
+  }));
+  for (const l of rows) {
+    const row: Record<string, unknown> = {};
+    for (const c of columns) {
+      const v = c.value(l, ctx);
+      row[c.id] = c.type === "date" && typeof v === "string" ? casablancaDate(v) : c.type === "number" ? v : cellText(c, l, ctx);
     }
-    for (const q of ANSWER_COLUMNS) row[`q_${q.id}`] = l.answers?.[q.id] ?? null;
-    leads.addRow(row);
+    sheet.addRow(row);
   }
-  styleHeader(leads);
+  styleHeader(sheet);
 
-  // ── Feuille 2 : synthèse par secteur ──
-  const { all, sectors } = sectorSyntheses(data.leads);
+  // ── Feuille 2 : recherche vs données, par secteur (leads exclus non comptés) ──
+  const diagnostics = includedDiagnostics(data.leads, excluded);
+  const comp = wb.addWorksheet("Recherche vs données");
+  comp.columns = [
+    { header: "Secteur", key: "label", width: 30 },
+    { header: "Diagnostics", key: "n", width: 12 },
+    { header: "Score global · recherche", key: "gr", width: 14 },
+    { header: "Score global · données", key: "gd", width: 14 },
+    ...AXES.flatMap((a) => [
+      { header: `${a.short} · recherche`, key: `${a.id}_r`, width: 13 },
+      { header: `${a.short} · données`, key: `${a.id}_d`, width: 13 },
+      { header: `${a.short} · écart`, key: `${a.id}_g`, width: 11 },
+    ]),
+    { header: "Source du repère", key: "source", width: 50 },
+  ];
+  for (const id of [...SECTORS.map((s) => s.id), "tous"]) {
+    const c = compareSector(id, diagnostics, data.references);
+    const row: Record<string, unknown> = { label: c.label, n: c.n, gr: c.globalResearch, gd: c.globalData, source: c.sources.join(" / ") };
+    for (const a of c.axes) Object.assign(row, { [`${a.id}_r`]: a.research, [`${a.id}_d`]: a.data, [`${a.id}_g`]: a.gap });
+    const added = comp.addRow(row);
+    if (id === "tous") added.font = { bold: true };
+  }
+  styleHeader(comp);
+
+  // ── Feuille 3 : synthèse des données collectées ──
+  const { all, sectors } = syntheses(diagnostics);
   const synth = wb.addWorksheet("Synthèse secteurs");
   synth.columns = [
     { header: "Secteur", key: "label", width: 30 },
@@ -140,18 +109,46 @@ export async function GET() {
   }
   styleHeader(synth);
   synth.addRow([]);
-  synth.addRow(["Scores sur 100. Une moyenne sectorielle n'est indicative qu'à partir d'une vingtaine de diagnostics."]).font = {
-    italic: true,
-    color: { argb: "FF6B6E76" },
-  };
+  synth.addRow([
+    `Scores sur 100, hors ${excluded.size} lead(s) exclu(s) des statistiques. Une moyenne sectorielle n'est indicative qu'à partir d'une vingtaine de diagnostics.`,
+  ]).font = { italic: true, color: { argb: "FF6B6E76" } };
 
-  const buffer = await wb.xlsx.writeBuffer();
+  return (await wb.xlsx.writeBuffer()) as ArrayBuffer;
+}
+
+async function respond(columnIds: string[] | null, ids: string[] | null) {
+  const token = (await cookies()).get(ADMIN_COOKIE)?.value;
+  let data: DashboardData;
+  try {
+    data = await adminDashboard(token);
+  } catch (e) {
+    if (e instanceof Unauthorized) return json({ error: "Session expirée. Reconnectez-vous." }, 401);
+    console.error("[admin] export :", e instanceof Error ? e.message : e);
+    return json({ error: "Service indisponible, réessayez." }, 502);
+  }
+  const columns = columnIds ? columnIds.map((id) => COLUMN_BY_ID.get(id)).filter((c): c is Column => !!c) : COLUMNS;
+  const buffer = await buildWorkbook(data, columns.length ? columns : COLUMNS, ids);
   const day = new Date().toISOString().slice(0, 10);
-  return new Response(buffer as ArrayBuffer, {
+  return new Response(buffer, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition": `attachment; filename="blackwire-leads-${day}.xlsx"`,
       "Cache-Control": "no-store",
     },
   });
+}
+
+/** Export complet : toutes les colonnes, tous les leads. */
+export async function GET() {
+  return respond(null, null);
+}
+
+/** Export de la vue de la grille : colonnes visibles dans leur ordre, lignes filtrées et triées. */
+export async function POST(request: Request) {
+  const body = await readAdminJson(request);
+  if (!body) return json({ error: "Requête refusée." }, 403);
+  if (!body) return json({ error: "Requête invalide." }, 400);
+  const columns = Array.isArray(body.columns) ? body.columns.filter((x): x is string => typeof x === "string").slice(0, 200) : null;
+  const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === "string").slice(0, 20000) : null;
+  return respond(columns, ids);
 }
