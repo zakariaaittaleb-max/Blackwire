@@ -7,6 +7,8 @@
  */
 export const company = {
   name: "Blackwire",
+  /** Signature de marque : pied de page et données structurées (schema.org). */
+  slogan: "Systèmes fiables. IA puissante. Équipes expertes.",
   domain: "blackwire.ma",
   url: "https://blackwire.ma",
   email: "team@blackwire.ma",
