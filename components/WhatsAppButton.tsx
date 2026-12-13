@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { whatsappUrl } from "@/config/company";
 
 /**
- * Bouton WhatsApp flottant. Masqué sur /radar : pendant le questionnaire,
+ * Bouton WhatsApp flottant. Masqué sur /admin (espace interne) et sur /radar : pendant le questionnaire,
  * la priorité est de terminer le diagnostic, et les résultats ont leur propre lien.
  * Sur mobile, il n'apparaît qu'après le premier écran pour ne pas masquer le texte d'accroche.
  */
@@ -22,7 +22,7 @@ export default function WhatsAppButton() {
       window.removeEventListener("resize", update);
     };
   }, []);
-  if (pathname?.startsWith("/radar")) return null;
+  if (pathname?.startsWith("/radar") || pathname?.startsWith("/admin")) return null;
   return (
     <a
       href={whatsappUrl()}

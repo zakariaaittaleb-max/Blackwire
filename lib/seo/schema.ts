@@ -23,6 +23,7 @@ export function organizationSchema() {
     "@type": ["Organization", "ProfessionalService"],
     "@id": ORG_ID,
     name: company.name,
+    slogan: company.slogan,
     legalName: company.legal.legalName,
     url: company.url,
     logo: `${company.url}/icon.svg`,

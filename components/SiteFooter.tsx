@@ -40,7 +40,13 @@ export default function SiteFooter() {
 
               {/* Manifesto */}
               <h2 className="text-2xl sm:text-3xl lg:text-[34px] font-normal leading-[1.28] tracking-[-0.025em] text-white text-balance max-w-md">
-                Mesurer d’abord. Agir ensuite.
+                {/* Une ligne ne coupe jamais une des trois phrases. */}
+                {company.slogan.split(/(?<=\.)\s+/).map((phrase, i) => (
+                  <React.Fragment key={phrase}>
+                    {i > 0 && " "}
+                    <span className="whitespace-nowrap">{phrase}</span>
+                  </React.Fragment>
+                ))}
               </h2>
 
               <p className="text-sm text-neutral-400 font-light leading-relaxed max-w-sm">

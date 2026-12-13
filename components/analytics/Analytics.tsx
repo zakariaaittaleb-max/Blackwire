@@ -1,12 +1,17 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { GA_ID, GTM_ID } from "@/lib/analytics";
 
 /**
  * Charge Google Tag Manager (ou, à défaut, GA4 en direct) après l'hydratation, pour ne pas
  * ralentir le premier affichage. Les valeurs de consentement par défaut ont déjà été posées
- * par le script de <head> (voir app/layout.tsx).
+ * par le script de <head> (voir app/layout.tsx). Jamais sur /admin : l'espace interne n'est pas mesuré.
  */
 export default function Analytics() {
+  const pathname = usePathname();
+  if (pathname?.startsWith("/admin")) return null;
   if (GTM_ID) {
     return (
       <>
