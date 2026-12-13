@@ -1,6 +1,7 @@
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import SiteHeader from "@/components/home/SiteHeader";
 import HeroRadar from "@/components/home/HeroRadar";
+import ReferencesSection from "@/components/home/ReferencesSection";
 import MethodSection from "@/components/home/MethodSection";
 import AxesSection from "@/components/home/AxesSection";
 import ResultsPreview from "@/components/home/ResultsPreview";
@@ -24,6 +25,7 @@ export default function Home() {
       <JsonLd data={[radarServiceSchema(), faqSchema(FAQ)]} />
       <SiteHeader />
       <HeroRadar />
+      <ReferencesSection />
       <MethodSection />
       <AxesSection />
       <ResultsPreview />

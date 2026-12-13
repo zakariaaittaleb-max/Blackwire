@@ -1,20 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { C, ease } from "@/lib/theme";
+import { company } from "@/config/company";
 import { RadarCta, SecondaryLink } from "./ui";
 
 // Le radar 3D est purement décoratif : chargé côté client, après le texte.
 const Radar3D = dynamic(() => import("./Radar3D"), { ssr: false, loading: () => <div className="w-full aspect-square" /> });
 
-const LOGOS = [
-  { src: "/logos/white/bmci-icon.png", alt: "BMCI Groupe BNP Paribas", w: 120, h: 38, cls: "h-7 sm:h-8" },
-  { src: "/logos/white/jumia.png", alt: "Jumia", w: 140, h: 25, cls: "h-5 sm:h-6" },
-  { src: "/logos/white/lavazza.png", alt: "Lavazza", w: 130, h: 32, cls: "h-6 sm:h-7" },
-  { src: "/logos/white/cafe-asta.png", alt: "Café ASTA", w: 110, h: 40, cls: "h-7 sm:h-8" },
-];
 
 export default function HeroRadar() {
   return (
@@ -28,7 +22,11 @@ export default function HeroRadar() {
       */}
       <div className="relative max-w-7xl mx-auto px-5 sm:px-8 pt-24 sm:pt-36 lg:pt-40 pb-12 sm:pb-14 grid lg:grid-cols-[1.08fr_1fr] lg:gap-x-6 lg:content-center">
         <motion.div className="order-1 lg:col-start-1 lg:row-start-1" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }}>
-          <p className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium" style={{ background: "rgba(239,191,4,0.1)", color: C.gold, border: "1px solid rgba(239,191,4,0.25)" }}>
+          {/* Signature de marque : ce que fait Blackwire, avant l'offre d'entrée (le Radar). */}
+          <p className="text-[15px] sm:text-[17px] font-semibold tracking-[-0.01em]" style={{ color: C.gold }}>
+            {company.slogan}
+          </p>
+          <p className="mt-4 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium" style={{ background: "rgba(239,191,4,0.1)", color: C.gold, border: "1px solid rgba(239,191,4,0.25)" }}>
             <span className="w-1.5 h-1.5 rounded-full" style={{ background: C.gold }} />
             Radar Digital Blackwire · gratuit, 5 minutes
           </p>
@@ -63,18 +61,6 @@ export default function HeroRadar() {
         </p>
       </div>
 
-      <div className="relative max-w-7xl mx-auto px-5 sm:px-8 pb-14 sm:pb-16">
-        <p className="text-[12.5px] text-center mb-6" style={{ color: "rgba(245,243,238,0.45)" }}>
-          Ils nous ont confié leurs systèmes
-        </p>
-        <ul className="flex flex-wrap items-center justify-center gap-x-12 gap-y-6 sm:gap-x-16">
-          {LOGOS.map((l) => (
-            <li key={l.alt} className="opacity-70 hover:opacity-100 transition-opacity">
-              <Image src={l.src} alt={l.alt} width={l.w} height={l.h} className={`${l.cls} w-auto object-contain`} />
-            </li>
-          ))}
-        </ul>
-      </div>
     </section>
   );
 }
