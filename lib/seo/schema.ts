@@ -4,7 +4,7 @@
  * Perplexity, Copilot, Claude), qui s'en servent pour citer une entité fiable.
  * Source unique : config/company.ts. Ne rien affirmer ici qui ne figure pas sur le site.
  */
-import { company } from "@/config/company";
+import { company, team } from "@/config/company";
 import { AXES } from "@/lib/radar/framework";
 
 const ORG_ID = `${company.url}/#organization`;
@@ -133,4 +133,16 @@ export function articleSchema(g: { slug: string; title: string; description: str
     publisher: { "@id": ORG_ID },
     isPartOf: { "@id": SITE_ID },
   };
+}
+
+export function teamSchema() {
+  return team.map((m) => ({
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: m.name,
+    jobTitle: m.role,
+    url: m.website,
+    worksFor: { "@id": ORG_ID },
+    sameAs: [m.linkedin, m.website],
+  }));
 }

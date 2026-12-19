@@ -36,6 +36,7 @@ ${SERVICES.map((s) => `- ${s}`).join("\n")}
 - [Radar Digital](${company.url}/radar) : le questionnaire en ligne.
 - [Guides](${company.url}/guides) : réponses détaillées aux questions des dirigeants.
 ${GUIDES.map((g) => `  - [${g.title}](${company.url}/guides/${g.slug}) : ${g.answer}`).join("\n")}
+- [À propos](${company.url}/a-propos) : le cabinet et son équipe.
 - [Contact](${company.url}/contact) : formulaire, e-mail, téléphone et WhatsApp.
 - [Politique de confidentialité](${company.url}/politique-confidentialite) : données collectées, loi 09-08.
 
