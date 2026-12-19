@@ -135,6 +135,15 @@ export default function SiteFooter() {
               <ul className="space-y-1">
                 <li>
                   <Link
+                    href="/guides"
+                    className="group flex items-center min-h-11 gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5"
+                  >
+                    <span className="w-1 h-1 rounded-full bg-white/40 group-hover:bg-[#EFBF04] transition-colors" />
+                    <span>Guides</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href="/mentions-legales"
                     className="group flex items-center min-h-11 gap-2 text-[14px] text-neutral-400 hover:text-white transition-all duration-200 hover:translate-x-1.5"
                   >

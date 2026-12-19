@@ -114,3 +114,23 @@ export function breadcrumbSchema(items: { name: string; path: string }[]) {
     itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: `${company.url}${it.path}` })),
   };
 }
+
+export function articleSchema(g: { slug: string; title: string; description: string; published: string; updated: string }) {
+  const url = `${company.url}/guides/${g.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "@id": `${url}#article`,
+    headline: g.title,
+    description: g.description,
+    url,
+    mainEntityOfPage: url,
+    datePublished: g.published,
+    dateModified: g.updated,
+    inLanguage: "fr-MA",
+    image: `${company.url}/opengraph-image`,
+    author: { "@id": ORG_ID },
+    publisher: { "@id": ORG_ID },
+    isPartOf: { "@id": SITE_ID },
+  };
+}
