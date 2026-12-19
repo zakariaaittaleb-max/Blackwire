@@ -41,8 +41,18 @@ export const company = {
   },
   /** Durée de conservation des données d'un prospect sans suite commerciale. */
   leadRetention: "3 ans à compter du dernier contact",
-  social: [] as { label: string; href: string }[],
+  social: [{ label: "LinkedIn", href: "https://www.linkedin.com/company/136114776/" }] as { label: string; href: string }[],
 };
+
+/** Équipe affichée sur /a-propos et reprise en JSON-LD (Person). N'ajouter que des faits confirmés. */
+export const team = [
+  {
+    name: "Zakaria Ait Taleb",
+    role: "Consultant",
+    linkedin: "https://www.linkedin.com/in/zakaria-a-34145b6a/",
+    website: "https://praittaleb.com/",
+  },
+];
 
 export const whatsappUrl = (message: string = company.whatsapp.message) =>
   `https://wa.me/${company.whatsapp.number}?text=${encodeURIComponent(message)}`;
