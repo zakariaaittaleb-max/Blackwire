@@ -41,7 +41,7 @@ export const company = {
   },
   /** Durée de conservation des données d'un prospect sans suite commerciale. */
   leadRetention: "3 ans à compter du dernier contact",
-  social: [] as { label: string; href: string }[],
+  social: [{ label: "LinkedIn", href: "https://www.linkedin.com/company/136114776/" }] as { label: string; href: string }[],
 };
 
 export const whatsappUrl = (message: string = company.whatsapp.message) =>
