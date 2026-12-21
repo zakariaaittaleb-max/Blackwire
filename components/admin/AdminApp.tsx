@@ -3,24 +3,30 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { COMPANY_SIZES, SECTORS, type AxisId } from "@/lib/radar/framework";
-import { STATUS_LABELS, type DashboardData, type SectorReference } from "@/lib/admin/data";
+import { STATUS_LABELS, type DashboardData, type NotificationSettings, type SectorReference } from "@/lib/admin/data";
 import { EMPTY_FILTERS, applyFilters, type Filters } from "@/lib/admin/stats";
 import DashboardView from "./DashboardView";
 import LeadsGrid from "./LeadsGrid";
 import LeadDrawer from "./LeadDrawer";
+import NotificationsView from "./NotificationsView";
 import ReferencesView from "./ReferencesView";
 
-type Tab = "tableau" | "leads" | "reperes";
+type Tab = "tableau" | "leads" | "reperes" | "alertes";
 const TABS: { id: Tab; label: string }[] = [
   { id: "tableau", label: "Tableau de bord" },
   { id: "leads", label: "Base des leads" },
   { id: "reperes", label: "Repères secteurs" },
+  { id: "alertes", label: "Alertes" },
 ];
 
 export interface AdminActions {
   /** Exclut ou réintègre des leads dans les statistiques (mise à jour immédiate, puis enregistrement). */
   setExcluded: (ids: string[], excluded: boolean) => Promise<void>;
   saveReference: (sectorId: string, values: Record<AxisId, number>, source: string) => Promise<boolean>;
+  /** Enregistre les alertes de nouveau lead ; renvoie les réglages enregistrés, ou null en cas d'échec. */
+  saveNotifications: (settings: NotificationSettings) => Promise<NotificationSettings | null>;
+  /** Envoie une alerte de test avec les réglages enregistrés. */
+  testNotifications: () => Promise<void>;
   openLead: (id: string) => void;
 }
 
@@ -31,6 +37,7 @@ export default function AdminApp({ initial }: { initial: DashboardData }) {
   const [excluded, setExcludedState] = useState<Set<string>>(() => new Set(initial.excluded));
   const excludedRef = useRef(excluded);
   const [references, setReferences] = useState<SectorReference[]>(initial.references);
+  const [notifications, setNotifications] = useState<NotificationSettings | null>(initial.notifications);
   const [openId, setOpenId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -104,6 +111,39 @@ export default function AdminApp({ initial }: { initial: DashboardData }) {
         notify("ok", "Repère enregistré.");
         return true;
       },
+      saveNotifications: async (settings) => {
+        const res = await fetch("/api/admin/notifications", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(settings),
+        }).catch(() => null);
+        if (res?.status === 401) {
+          sessionExpired();
+          return null;
+        }
+        const data = await res?.json().catch(() => null);
+        if (!res?.ok || !data?.settings) {
+          notify("error", data?.error || "Les alertes n'ont pas pu être enregistrées.");
+          return null;
+        }
+        setNotifications(data.settings as NotificationSettings);
+        notify("ok", "Alertes enregistrées.");
+        return data.settings as NotificationSettings;
+      },
+      testNotifications: async () => {
+        const res = await fetch("/api/admin/notifications", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "test" }),
+        }).catch(() => null);
+        if (res?.status === 401) return sessionExpired();
+        if (!res?.ok) {
+          const msg = (await res?.json().catch(() => null))?.error;
+          notify("error", msg || "L'alerte de test n'est pas partie.");
+          return;
+        }
+        notify("ok", "Alerte de test envoyée : vérifiez votre téléphone et votre boîte mail.");
+      },
       openLead: (id) => setOpenId(id),
     }),
     [initial.user, notify, sessionExpired],
@@ -134,11 +174,12 @@ export default function AdminApp({ initial }: { initial: DashboardData }) {
       </nav>
 
       <main className="max-w-[1600px] mx-auto px-5 sm:px-8 py-6 sm:py-8">
-        {tab !== "reperes" && <FilterBar filters={filters} onChange={setFilters} total={initial.leads.length} shown={filtered.length} />}
+        {(tab === "tableau" || tab === "leads") && <FilterBar filters={filters} onChange={setFilters} total={initial.leads.length} shown={filtered.length} />}
 
         {tab === "tableau" && <DashboardView leads={filtered} excluded={excluded} references={references} actions={actions} />}
         {tab === "leads" && <LeadsGrid leads={filtered} excluded={excluded} actions={actions} onError={onGridError} />}
         {tab === "reperes" && <ReferencesView references={references} leads={initial.leads} excluded={excluded} actions={actions} />}
+        {tab === "alertes" && <NotificationsView saved={notifications} actions={actions} />}
       </main>
 
       {openLead && <LeadDrawer lead={openLead} excluded={excluded.has(openLead.id)} actions={actions} onClose={closeLead} />}

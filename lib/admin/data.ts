@@ -126,12 +126,15 @@ export interface DashboardData {
   excluded: string[];
   /** Repères « recherche » par secteur. */
   references: SectorReference[];
+  /** Alertes de nouveau lead ; null si indisponibles. */
+  notifications: NotificationSettings | null;
 }
 
 export async function adminDashboard(token: string | undefined): Promise<DashboardData> {
   if (!token) throw new Unauthorized();
-  const d = await rpc<DashboardData>("blackwire_admin_dashboard", { p_token: token });
+  const [d, notifications] = await Promise.all([rpc<DashboardData>("blackwire_admin_dashboard", { p_token: token }), adminNotifications(token)]);
   return {
+    notifications,
     user: d.user,
     leads: d.leads ?? [],
     excluded: d.excluded ?? [],
@@ -144,6 +147,66 @@ export async function adminDashboard(token: string | undefined): Promise<Dashboa
       competences: Number(r.competences),
     })),
   };
+}
+
+/** Alertes envoyées à chaque nouveau lead (voir supabase/migrations/20261221100000_blackwire_lead_notifications.sql). */
+export interface NotificationSettings {
+  push_enabled: boolean;
+  /** Rubrique ntfy, secrète : l'application ntfy du téléphone s'y abonne. */
+  push_topic: string;
+  email_enabled: boolean;
+  email_to: string;
+}
+
+export const NO_NOTIFICATIONS: NotificationSettings = { push_enabled: false, push_topic: "", email_enabled: false, email_to: "" };
+export const NTFY_TOPIC_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const NOTIFY_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Message d'erreur si les réglages sont inexploitables, sinon null. */
+export function notificationError(s: NotificationSettings): string | null {
+  if (s.push_enabled && !NTFY_TOPIC_RE.test(s.push_topic)) return "La rubrique doit faire 8 à 64 caractères : lettres, chiffres, tiret ou tiret bas.";
+  if (s.email_enabled && !NOTIFY_EMAIL_RE.test(s.email_to)) return "L'adresse e-mail d'alerte est invalide.";
+  return null;
+}
+
+function toNotificationSettings(d: Partial<NotificationSettings> | null): NotificationSettings {
+  return {
+    push_enabled: d?.push_enabled === true,
+    push_topic: typeof d?.push_topic === "string" ? d.push_topic : "",
+    email_enabled: d?.email_enabled === true,
+    email_to: typeof d?.email_to === "string" ? d.email_to : "",
+  };
+}
+
+/** Réglages d'alerte ; null si la lecture échoue (ex. migration non appliquée), sans bloquer le reste de l'admin. */
+export async function adminNotifications(token: string): Promise<NotificationSettings | null> {
+  try {
+    return toNotificationSettings(await rpc<Partial<NotificationSettings>>("blackwire_admin_notifications", { p_token: token }));
+  } catch (e) {
+    if (e instanceof Unauthorized) throw e;
+    console.error("[admin] alertes :", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+export async function adminSetNotifications(token: string, s: NotificationSettings): Promise<NotificationSettings> {
+  return toNotificationSettings(await rpc<Partial<NotificationSettings>>("blackwire_admin_set_notifications", { p_token: token, p_settings: s }));
+}
+
+/** Demande à l'Edge Function d'envoyer une alerte de test avec les réglages enregistrés. */
+export async function adminSendTestAlert(token: string): Promise<{ ok: boolean; noChannel: boolean }> {
+  const url = (process.env.SUPABASE_URL || SUPABASE_URL).replace(/\/+$/, "");
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY;
+  const res = await fetch(`${url}/functions/v1/blackwire-lead`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: key },
+    body: JSON.stringify({ action: "test_alert", token }),
+    signal: AbortSignal.timeout(25000),
+    cache: "no-store",
+  });
+  if (res.status === 401) throw new Unauthorized();
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  return { ok: res.ok, noChannel: body?.error === "no_channel" };
 }
 
 export async function adminSetExcluded(token: string, ids: string[], excluded: boolean): Promise<number> {

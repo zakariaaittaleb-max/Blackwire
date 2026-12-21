@@ -268,3 +268,63 @@ export function toLeadRow(p: LeadPayload) {
     framework_version: r?.frameworkVersion ?? null,
   };
 }
+
+/* ───────────────────────── Alertes (push téléphone et e-mail d'alerte) ───────────────────────── */
+
+export interface NotificationSettings {
+  push_enabled: boolean;
+  push_topic: string;
+  email_enabled: boolean;
+  email_to: string;
+}
+
+const TOPIC_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+/** Réglages d'alerte nettoyés ; une alerte sans destination valide est considérée comme éteinte. */
+export function parseNotificationSettings(input: unknown): NotificationSettings {
+  const r = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
+  const topic = str(r.push_topic, 64);
+  const to = str(r.email_to, 120).toLowerCase();
+  return {
+    push_enabled: r.push_enabled === true && TOPIC_RE.test(topic),
+    push_topic: TOPIC_RE.test(topic) ? topic : "",
+    email_enabled: r.email_enabled === true && EMAIL_RE.test(to),
+    email_to: EMAIL_RE.test(to) ? to : "",
+  };
+}
+
+export interface LeadAlert {
+  title: string;
+  body: string;
+}
+
+/**
+ * Texte court de l'alerte. Volontairement sans téléphone, e-mail ni message du prospect :
+ * le push transite par un service tiers, le détail reste dans l'e-mail complet et dans /admin.
+ */
+export function renderAlert(p: LeadPayload): LeadAlert {
+  if (p.source === "radar" && p.radar) {
+    const r = p.radar;
+    const where = [r.sectorLabel, r.sizeLabel].filter(Boolean).join(" · ");
+    return {
+      title: `Nouveau lead Radar : ${p.name}`,
+      body: `Score ${Math.round(r.globalScore)}/100 (niveau ${r.globalLevel})${where ? ` · ${where}` : ""}. À rappeler sous 48 h.`,
+    };
+  }
+  return { title: `Nouveau contact : ${p.name}`, body: p.subject ?? "Demande via le formulaire de contact." };
+}
+
+/** En-têtes HTTP n'acceptent que du Latin-1 : le texte accentué est envoyé encodé (RFC 2047). */
+export const mimeHeader = (s: string) => `=?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(s)))}?=`;
+
+export function renderAlertEmail(a: LeadAlert, adminUrl: string): { subject: string; html: string } {
+  return {
+    subject: `[Alerte lead] ${a.title}`,
+    html: `<div style="font-family:Arial,sans-serif;color:#16171A;max-width:520px">
+  <h2 style="margin:0 0 8px">${e(a.title)}</h2>
+  <p style="margin:0 0 16px">${e(a.body)}</p>
+  <p style="margin:0"><a href="${e(adminUrl)}" style="color:#8A6D00">Ouvrir l'espace admin</a></p>
+  <p style="color:#999;font-size:12px;margin-top:16px">Le détail complet est dans l'e-mail envoyé à l'équipe. Cette alerte se règle dans l'admin, onglet Alertes.</p>
+</div>`,
+  };
+}

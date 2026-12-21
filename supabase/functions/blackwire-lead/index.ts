@@ -12,12 +12,26 @@
  * Réglages facultatifs, avec leur valeur par défaut : blackwire_smtp_host (smtp.hostinger.com),
  *   blackwire_smtp_port (465), blackwire_smtp_user (support@blackwire.ma),
  *   blackwire_receiver_email (team@blackwire.ma), blackwire_odoo_url (https://erp.blackwire.ma),
- *   blackwire_odoo_db (base unique du serveur).
+ *   blackwire_odoo_db (base unique du serveur), blackwire_ntfy_url (https://ntfy.sh, serveur des push).
+ * Alertes : à chaque lead, selon les réglages de l'admin (table blackwire.notification_settings),
+ *   un push ntfy sur le téléphone et/ou un e-mail d'alerte court. Une alerte qui échoue n'a aucun effet
+ *   sur l'enregistrement du lead. POST {action:"test_alert", token} envoie une alerte de test (admin connecté).
  * GET ?diag=1 : vérifie SMTP et Odoo sans rien envoyer ni créer.
  */
 import nodemailer from "npm:nodemailer@6.9.16";
 import { createOdooLead, createOdooLeadMcp, odooCheck, odooMcpCheck } from "./odoo.ts";
-import { parsePayload, renderEmail, toLeadRow, toOdooLead } from "./render.ts";
+import {
+  mimeHeader,
+  parseNotificationSettings,
+  parsePayload,
+  renderAlert,
+  renderAlertEmail,
+  renderEmail,
+  toLeadRow,
+  toOdooLead,
+  type LeadAlert,
+  type NotificationSettings,
+} from "./render.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 
@@ -96,6 +110,55 @@ async function createLeadInOdoo(input: Parameters<typeof createOdooLead>[1]): Pr
   return o.kind === "jsonrpc" ? createOdooLead(o.cfg, input) : createOdooLeadMcp(o.cfg, input);
 }
 
+const SITE_ADMIN_URL = "https://blackwire.ma/admin#leads";
+
+async function sendAlertEmail(alert: LeadAlert, to: string) {
+  const { transporter, user } = await smtp();
+  const mail = renderAlertEmail(alert, SITE_ADMIN_URL);
+  await transporter.sendMail({ from: `"Alertes Blackwire" <${user}>`, to, subject: mail.subject, html: mail.html });
+}
+
+/** Push ntfy : la rubrique (secrète) identifie le téléphone abonné. */
+async function sendPush(alert: LeadAlert, topic: string) {
+  const base = ((await cfg("blackwire_ntfy_url")) || "https://ntfy.sh").replace(/\/+$/, "");
+  const res = await fetch(`${base}/${encodeURIComponent(topic)}`, {
+    method: "POST",
+    headers: {
+      Title: mimeHeader(alert.title),
+      Priority: "high",
+      Tags: "bell",
+      Click: SITE_ADMIN_URL,
+      "Content-Type": "text/plain; charset=utf-8",
+    },
+    body: alert.body,
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw new Error(`ntfy : HTTP ${res.status}`);
+}
+
+/** Envoie l'alerte sur les canaux activés ; renvoie un résultat par canal (jamais d'exception). */
+async function sendAlerts(alert: LeadAlert, s: NotificationSettings) {
+  const jobs: { channel: "push" | "email"; run: Promise<void> }[] = [];
+  if (s.push_enabled) jobs.push({ channel: "push", run: sendPush(alert, s.push_topic) });
+  if (s.email_enabled) jobs.push({ channel: "email", run: sendAlertEmail(alert, s.email_to) });
+  const results = await Promise.allSettled(jobs.map((j) => j.run));
+  const out: Record<string, string> = {};
+  results.forEach((r, i) => {
+    if (r.status === "rejected") console.error(`[blackwire-lead] Alerte ${jobs[i].channel} :`, errorText(r.reason));
+    out[jobs[i].channel] = r.status === "fulfilled" ? "ok" : errorText(r.reason);
+  });
+  return out;
+}
+
+async function loadAlertSettings(): Promise<NotificationSettings> {
+  try {
+    return parseNotificationSettings(await rpc("blackwire_notification_settings", {}));
+  } catch (e) {
+    console.error("[blackwire-lead] Réglages d'alerte :", errorText(e));
+    return parseNotificationSettings(null);
+  }
+}
+
 /** Diagnostic sans effet : connexion SMTP, joignabilité et authentification Odoo. */
 async function diagnose() {
   const out: Record<string, unknown> = {};
@@ -141,6 +204,20 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: "Requête invalide." }, 400);
   }
+  // Alerte de test depuis l'admin : le jeton de session est vérifié par la base.
+  if (typeof body === "object" && body !== null && (body as Record<string, unknown>).action === "test_alert") {
+    try {
+      const token = String((body as Record<string, unknown>).token ?? "");
+      const saved = parseNotificationSettings(await rpc("blackwire_admin_notifications", { p_token: token }));
+      if (!saved.push_enabled && !saved.email_enabled) return json({ error: "no_channel" }, 400);
+      const result = await sendAlerts({ title: "Alerte de test Blackwire", body: "Les alertes de nouveaux leads fonctionnent sur cet appareil." }, saved);
+      const failed = Object.values(result).some((v) => v !== "ok");
+      return json({ ok: !failed, result }, failed ? 502 : 200);
+    } catch {
+      return json({ error: "unauthorized" }, 401);
+    }
+  }
+
   const payload = parsePayload(body);
   if (!payload) return json({ error: "Données invalides." }, 400);
 
@@ -158,6 +235,8 @@ Deno.serve(async (req) => {
   const [mailResult, crmResult] = await Promise.allSettled([
     sendEmail(mail, payload.email),
     createLeadInOdoo(toOdooLead(payload, mail.html)),
+    // Alertes réglées dans l'admin ; elles n'influent pas sur le résultat du lead.
+    loadAlertSettings().then((s) => sendAlerts(renderAlert(payload), s)),
   ]);
   if (mailResult.status === "rejected") console.error("[blackwire-lead] E-mail :", errorText(mailResult.reason));
   if (crmResult.status === "rejected") console.error("[blackwire-lead] Odoo :", errorText(crmResult.reason));
