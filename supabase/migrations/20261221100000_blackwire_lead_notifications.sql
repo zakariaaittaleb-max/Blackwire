@@ -13,7 +13,11 @@ create table if not exists blackwire.notification_settings (
   updated_at timestamptz not null default now(),
   updated_by text not null default 'initialisation'
 );
-insert into blackwire.notification_settings (id) values (true) on conflict (id) do nothing;
+-- Départ : e-mail d'alerte activé vers l'adresse du propriétaire du site ; le push s'active dans /admin
+-- une fois l'application ntfy installée (il faut choisir la rubrique à laquelle le téléphone s'abonne).
+insert into blackwire.notification_settings (id, email_enabled, email_to)
+values (true, true, 'zakaria.aittaleb@gmail.com')
+on conflict (id) do nothing;
 
 alter table blackwire.notification_settings enable row level security;
 revoke all on blackwire.notification_settings from public, anon, authenticated;
