@@ -182,3 +182,32 @@ test("la précision du secteur « Autre » est gardée et enregistrée", () => {
   assert.ok(renderEmail(p).html.includes("Autre : Énergie"));
   assert.equal(toLeadRow(parsePayload(radarPayload)!).sector_other, null, "vide hors « Autre »");
 });
+
+/* ───────────────────────── Alertes de nouveau lead ───────────────────────── */
+
+test("alertes : réglages inexploitables = canal éteint", async () => {
+  const { parseNotificationSettings } = await import("../../supabase/functions/blackwire-lead/render.ts");
+  assert.deepEqual(parseNotificationSettings(null), { push_enabled: false, push_topic: "", email_enabled: false, email_to: "" });
+  // Activé mais sans destination valide : éteint.
+  const bad = parseNotificationSettings({ push_enabled: true, push_topic: "a b", email_enabled: true, email_to: "pas-un-mail" });
+  assert.equal(bad.push_enabled, false);
+  assert.equal(bad.email_enabled, false);
+  const ok = parseNotificationSettings({ push_enabled: true, push_topic: "blackwire-abc123xyz", email_enabled: true, email_to: " Moi@Example.com " });
+  assert.deepEqual(ok, { push_enabled: true, push_topic: "blackwire-abc123xyz", email_enabled: true, email_to: "moi@example.com" });
+});
+
+test("alertes : le texte ne contient ni téléphone, ni e-mail, ni message du prospect", async () => {
+  const { renderAlert, renderAlertEmail, mimeHeader } = await import("../../supabase/functions/blackwire-lead/render.ts");
+  const contact = parsePayload({ source: "contact", name: "Sara Alami", email: "sara@exemple.ma", subject: "Audit ERP", message: "Mon secret <b>x</b>" })!;
+  const a = renderAlert(contact);
+  assert.equal(a.title, "Nouveau contact : Sara Alami");
+  assert.equal(a.body, "Audit ERP");
+  assert.ok(!JSON.stringify(a).includes("sara@exemple.ma") && !JSON.stringify(a).includes("secret"));
+
+  // Le HTML de l'e-mail d'alerte échappe le contenu reçu.
+  const evil = renderAlertEmail({ title: "<script>x</script>", body: "a & b" }, "https://blackwire.ma/admin");
+  assert.ok(!evil.html.includes("<script>") && evil.html.includes("a &amp; b"));
+
+  // Les en-têtes HTTP sont encodés pour supporter les accents.
+  assert.equal(mimeHeader("Nouveau lead é"), "=?UTF-8?B?Tm91dmVhdSBsZWFkIMOp?=");
+});
