@@ -90,6 +90,7 @@ Routine conseillée : Search Console une fois par semaine (requêtes et pages), 
 - **Données structurées JSON-LD** (`lib/seo/schema.ts`) : `Organization` + `ProfessionalService` (nom, contact, zone servie, domaines d'expertise, offres), `WebSite`, `Service` (Radar Digital, gratuit, 5 axes), `FAQPage` (les 7 questions de l'accueil), `BreadcrumbList`. Les IA s'en servent pour identifier une entité sans ambiguïté.
 - **`/llms.txt`** (`app/llms.txt/route.ts`) : résumé Markdown du site pour les assistants IA, généré à partir des mêmes données que les pages, donc jamais en décalage.
 - **`robots.txt`** : autorise explicitement GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, Google-Extended, Applebot-Extended, Bingbot et CCBot.
+- **Guides** (`/guides`, données dans `lib/content/guides.ts`) : une page par question de dirigeant, réponse en première phrase, balisage `Article` (auteur, dates de publication et de mise à jour) + `FAQPage` + `BreadcrumbList`, reprises automatiquement dans `sitemap.xml` et `/llms.txt`. Pour ajouter un guide : ajouter une entrée dans `GUIDES` (titre ≤ 65 caractères, description 70-160), puis `npm run seo:audit`.
 - **Contenu servi dans le HTML** : /radar affiche désormais son introduction (titre H1 et description) sans JavaScript ; beaucoup de robots IA n'exécutent pas le JS.
 - **Image de partage** générée (`app/opengraph-image.tsx`), titres et descriptions tous dans les longueurs recommandées, `lastmod` dans le sitemap.
 

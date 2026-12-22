@@ -2,6 +2,7 @@ import { company } from "@/config/company";
 import { AXES, MATURITY_LEVELS } from "@/lib/radar/framework";
 import { FAQ } from "@/lib/content/faq";
 import { SERVICES } from "@/lib/seo/schema";
+import { GUIDES } from "@/lib/content/guides";
 
 /**
  * /llms.txt : résumé en Markdown destiné aux assistants IA (proposition llmstxt.org).
@@ -33,6 +34,9 @@ ${SERVICES.map((s) => `- ${s}`).join("\n")}
 
 - [Accueil](${company.url}/) : présentation du Radar Digital, de la méthode et de l'accompagnement.
 - [Radar Digital](${company.url}/radar) : le questionnaire en ligne.
+- [Guides](${company.url}/guides) : réponses détaillées aux questions des dirigeants.
+${GUIDES.map((g) => `  - [${g.title}](${company.url}/guides/${g.slug}) : ${g.answer}`).join("\n")}
+- [À propos](${company.url}/a-propos) : le cabinet et son équipe.
 - [Contact](${company.url}/contact) : formulaire, e-mail, téléphone et WhatsApp.
 - [Politique de confidentialité](${company.url}/politique-confidentialite) : données collectées, loi 09-08.
 
