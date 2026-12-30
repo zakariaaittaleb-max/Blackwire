@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Lead } from "@/lib/admin/data";
+import { STATUS_LABELS, type Lead } from "@/lib/admin/data";
 import {
   COLUMNS,
   COLUMN_BY_ID,
@@ -271,6 +271,29 @@ export default function LeadsGrid({
           </button>
           <button type="button" disabled={exporting} onClick={() => exportView(rows.filter((l) => selected.has(l.id)).map((l) => l.id))} className="rounded-full border border-white/30 px-4 min-h-10 text-[13px]">
             Exporter la sélection
+          </button>
+          <label className="sr-only" htmlFor="bulk-status">Changer le statut de la sélection</label>
+          <select
+            id="bulk-status"
+            value=""
+            onChange={(e) => e.target.value && actions.setStatus(selectedIds, e.target.value)}
+            className="rounded-full border border-white/30 bg-transparent px-3 min-h-10 text-[13px] text-white"
+          >
+            <option value="" className="text-[#16171A]">Changer le statut…</option>
+            {Object.entries(STATUS_LABELS).map(([id, label]) => (
+              <option key={id} value={id} className="text-[#16171A]">{label}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={async () => {
+              const n = selectedIds.length;
+              if (!window.confirm(`Supprimer définitivement ${n} lead${n > 1 ? "s" : ""} ? Cette action est irréversible. Pensez à exporter d'abord si besoin.`)) return;
+              if (await actions.deleteLeads(selectedIds)) setSelected(new Set());
+            }}
+            className="rounded-full border border-[#F1B8B0] bg-[#B42318] px-4 min-h-10 text-[13px] font-semibold"
+          >
+            Supprimer
           </button>
           <button type="button" onClick={() => setSelected(new Set())} className="ml-auto underline underline-offset-2 text-[13px] min-h-10 px-2">
             Désélectionner

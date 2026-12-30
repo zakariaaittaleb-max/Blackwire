@@ -209,6 +209,17 @@ export async function adminSendTestAlert(token: string): Promise<{ ok: boolean; 
   return { ok: res.ok, noChannel: body?.error === "no_channel" };
 }
 
+export const LEAD_STATUSES = ["nouveau", "rappele", "rdv", "client", "perdu"] as const;
+
+/** Supprime définitivement des leads ; renvoie le nombre supprimé. */
+export async function adminDeleteLeads(token: string, ids: string[]): Promise<number> {
+  return Number(await rpc<number>("blackwire_admin_delete_leads", { p_token: token, p_ids: ids }));
+}
+
+export async function adminSetStatus(token: string, ids: string[], status: string): Promise<number> {
+  return Number(await rpc<number>("blackwire_admin_set_status", { p_token: token, p_ids: ids, p_status: status }));
+}
+
 export async function adminSetExcluded(token: string, ids: string[], excluded: boolean): Promise<number> {
   return Number(await rpc<number>("blackwire_admin_set_excluded", { p_token: token, p_ids: ids, p_excluded: excluded }));
 }
