@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { COMPANY_SIZES, SECTORS, type AxisId } from "@/lib/radar/framework";
-import { STATUS_LABELS, type DashboardData, type NotificationSettings, type SectorReference } from "@/lib/admin/data";
+import { STATUS_LABELS, type DashboardData, type Lead, type NotificationSettings, type SectorReference } from "@/lib/admin/data";
 import { EMPTY_FILTERS, applyFilters, type Filters } from "@/lib/admin/stats";
 import DashboardView from "./DashboardView";
 import LeadsGrid from "./LeadsGrid";
@@ -23,6 +23,10 @@ export interface AdminActions {
   /** Exclut ou réintègre des leads dans les statistiques (mise à jour immédiate, puis enregistrement). */
   setExcluded: (ids: string[], excluded: boolean) => Promise<void>;
   saveReference: (sectorId: string, values: Record<AxisId, number>, source: string) => Promise<boolean>;
+  /** Supprime définitivement des leads (la confirmation est demandée par l'appelant). */
+  deleteLeads: (ids: string[]) => Promise<boolean>;
+  /** Change le statut de leads (mise à jour immédiate, annulée si l'enregistrement échoue). */
+  setStatus: (ids: string[], status: string) => Promise<void>;
   /** Enregistre les alertes de nouveau lead ; renvoie les réglages enregistrés, ou null en cas d'échec. */
   saveNotifications: (settings: NotificationSettings) => Promise<NotificationSettings | null>;
   /** Envoie une alerte de test avec les réglages enregistrés. */
@@ -36,6 +40,7 @@ export default function AdminApp({ initial }: { initial: DashboardData }) {
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [excluded, setExcludedState] = useState<Set<string>>(() => new Set(initial.excluded));
   const excludedRef = useRef(excluded);
+  const [leads, setLeads] = useState<Lead[]>(initial.leads);
   const [references, setReferences] = useState<SectorReference[]>(initial.references);
   const [notifications, setNotifications] = useState<NotificationSettings | null>(initial.notifications);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -144,6 +149,48 @@ export default function AdminApp({ initial }: { initial: DashboardData }) {
         }
         notify("ok", "Alerte de test envoyée : vérifiez votre téléphone et votre boîte mail.");
       },
+      deleteLeads: async (ids) => {
+        if (!ids.length) return false;
+        const res = await fetch("/api/admin/leads", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete", ids }),
+        }).catch(() => null);
+        if (res?.status === 401) {
+          sessionExpired();
+          return false;
+        }
+        if (!res?.ok) {
+          notify("error", "La suppression n'a pas pu être enregistrée. Réessayez.");
+          return false;
+        }
+        const gone = new Set(ids);
+        setLeads((cur) => cur.filter((l) => !gone.has(l.id)));
+        setOpenId((cur) => (cur && gone.has(cur) ? null : cur));
+        notify("ok", `${ids.length} lead${ids.length > 1 ? "s" : ""} supprimé${ids.length > 1 ? "s" : ""}.`);
+        return true;
+      },
+      setStatus: async (ids, status) => {
+        if (!ids.length) return;
+        const target = new Set(ids);
+        let previous: Lead[] = [];
+        setLeads((cur) => {
+          previous = cur;
+          return cur.map((l) => (target.has(l.id) ? { ...l, status } : l));
+        });
+        const res = await fetch("/api/admin/leads", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "status", ids, status }),
+        }).catch(() => null);
+        if (res?.status === 401) return sessionExpired();
+        if (!res?.ok) {
+          setLeads(previous);
+          notify("error", "Le statut n'a pas pu être enregistré. Réessayez.");
+          return;
+        }
+        notify("ok", `Statut « ${STATUS_LABELS[status] ?? status} » appliqué à ${ids.length} lead${ids.length > 1 ? "s" : ""}.`);
+      },
       openLead: (id) => setOpenId(id),
     }),
     [initial.user, notify, sessionExpired],
@@ -151,8 +198,8 @@ export default function AdminApp({ initial }: { initial: DashboardData }) {
 
   const onGridError = useCallback((t: string) => notify("error", t), [notify]);
   const closeLead = useCallback(() => setOpenId(null), []);
-  const filtered = useMemo(() => applyFilters(initial.leads, filters), [initial.leads, filters]);
-  const openLead = openId ? initial.leads.find((l) => l.id === openId) : undefined;
+  const filtered = useMemo(() => applyFilters(leads, filters), [leads, filters]);
+  const openLead = openId ? leads.find((l) => l.id === openId) : undefined;
 
   return (
     <>
@@ -174,11 +221,11 @@ export default function AdminApp({ initial }: { initial: DashboardData }) {
       </nav>
 
       <main className="max-w-[1600px] mx-auto px-5 sm:px-8 py-6 sm:py-8">
-        {(tab === "tableau" || tab === "leads") && <FilterBar filters={filters} onChange={setFilters} total={initial.leads.length} shown={filtered.length} />}
+        {(tab === "tableau" || tab === "leads") && <FilterBar filters={filters} onChange={setFilters} total={leads.length} shown={filtered.length} />}
 
         {tab === "tableau" && <DashboardView leads={filtered} excluded={excluded} references={references} actions={actions} />}
         {tab === "leads" && <LeadsGrid leads={filtered} excluded={excluded} actions={actions} onError={onGridError} />}
-        {tab === "reperes" && <ReferencesView references={references} leads={initial.leads} excluded={excluded} actions={actions} />}
+        {tab === "reperes" && <ReferencesView references={references} leads={leads} excluded={excluded} actions={actions} />}
         {tab === "alertes" && <NotificationsView saved={notifications} actions={actions} />}
       </main>
 

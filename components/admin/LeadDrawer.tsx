@@ -74,6 +74,30 @@ export default function LeadDrawer({ lead: l, excluded, actions, onClose }: { le
             </label>
           )}
 
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="text-[13px] text-[#5B5E66]">
+              <span className="block mb-1">Statut</span>
+              <select
+                value={l.status}
+                onChange={(e) => actions.setStatus([l.id], e.target.value)}
+                className="rounded-xl border border-[#E4E0D6] bg-white px-3 min-h-11 text-[14px] text-[#16171A]"
+              >
+                {Object.entries(STATUS_LABELS).map(([id, label]) => (
+                  <option key={id} value={id}>{label}</option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={async () => {
+                if (window.confirm(`Supprimer définitivement le lead « ${l.name} » ? Cette action est irréversible.`)) await actions.deleteLeads([l.id]);
+              }}
+              className="ml-auto rounded-full border border-[#F1B8B0] px-4 min-h-11 text-[14px] font-medium text-[#B42318] hover:bg-[#FDF1EF]"
+            >
+              Supprimer ce lead
+            </button>
+          </div>
+
           <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-[14px]">
             {rows.map(([k, v]) => (
               <div key={k} className="contents">
